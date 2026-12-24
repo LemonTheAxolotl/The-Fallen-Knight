@@ -1,4 +1,4 @@
-import {readFileSync, writeFileSync, readdirSync} from 'node:fs'
+import {readFileSync, writeFileSync, readdirSync, mkdirSync, copyFileSync} from 'node:fs'
 import {join} from 'node:path'
 
 // Emit a second distribution with no module or asset fetches, for file:// play.
@@ -20,4 +20,8 @@ html=html.replaceAll('./crest.svg',data('crest.svg','image/svg+xml'))
 const licenses=readdirSync('dist/licenses').map(name=>name+'\n'+read('licenses/'+name)).join('\n\n')
 html=html.replace('</body>',()=>'<pre hidden>'+licenses.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</pre></body>')
 writeFileSync('Play The Fallen Knight.html',html)
+mkdirSync('docs',{recursive:true})
+copyFileSync('Play The Fallen Knight.html','docs/index.html')
+writeFileSync('docs/.nojekyll','')
+console.log('GitHub Pages game written to docs/index.html')
 console.log('Portable game written to Play The Fallen Knight.html')
