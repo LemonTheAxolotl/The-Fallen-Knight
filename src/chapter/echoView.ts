@@ -217,8 +217,7 @@ export class EchoView {
     const [label,...actions]=lessons[id]
     const bindings=input.settings.bindings
     const caption=e.detected?'Spotted':id==='gear'?(c.key?'Equip':'Key'):id==='sprint'&&e.race<0?'Reopening':
-      e.spar?.demo?'Watch':e.spar&&((e.spar.guard.state==='wind'&&e.spar.guard.progress>(id==='roll'?.87:.98))||
-        (e.spar.guard.state==='active'&&!e.spar.guard.spent))?'Now':label
+      e.spar?.demo?'Watch':e.spar?.cue?'Now':label
     const touch=input.touch?.enabled
     const signature=caption+(touch?'touch':actions.map(a=>bindings[a]).join())
     if(signature!==this.last){
@@ -234,7 +233,7 @@ export class EchoView {
       }
     }
     for(const k of this.keys.querySelectorAll('kbd'))k.classList.toggle('lit',input.lit(k.dataset.code!))
-    this.keys.classList.toggle('pulse',caption==='Now')
+    this.keys.classList.toggle('pulse',id==='roll'||!!e.spar?.cue)
     this.keys.hidden=false
     const anchor=id==='jump'?{x:g.x+1.03,z:g.z}:id==='crouch'?{x:g.x-1.06,z:g.z}:g
     this.project(anchor,id==='jump'?1.02:id==='crouch'?1.38:2.36,cam,w)

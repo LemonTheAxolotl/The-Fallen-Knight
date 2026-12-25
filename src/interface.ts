@@ -2,7 +2,7 @@ import '@fontsource/cinzel/latin-500.css'
 import '@fontsource/cinzel/latin-600.css'
 import './style.css'
 import { saveOptions, type Options, type Input } from './input.ts'
-import { dragText, keyText, type Action } from './bindings.ts'
+import { dragText, keyName, keyText, owner, type Action } from './bindings.ts'
 import { ControlMenu } from './controlMenu.ts'
 import { preference, configure } from './chapter/tutorial.ts'
 import { mobileDefaults,selection,touchMenu,type Graphics,type Mode } from './mobileSettings.ts'
@@ -47,6 +47,7 @@ const hints={
 type Screen='title'|'pause'|'settings'|'mobile'|'controls'|'guide'|'play'|'lost'|'results'|'confirm'|'chapters'|'shop'
 export class Interface {
   private teaching=false
+  private skipCode?:string
   screen:Screen='title'
   home:Screen='title'
   options:Options
@@ -56,6 +57,10 @@ export class Interface {
   private editor?:ControlMenu
   private key=(id:Action,both=false)=>keyText(this.options.bindings,id,both)
   private refreshKeys(){
+    // The mouse can be captured during play. Offer an unbound keyboard shortcut too.
+    this.skipCode=['Enter','KeyY','KeyN','KeyP','Digit0','Backquote','BracketRight'].find(code=>!owner(this.options.bindings,code))
+    label('parrySkipKey',keyName(this.skipCode??''))
+    $('parrySkipKey').hidden=!this.skipCode
     label('skipKey',this.key('jump'))
     label('wrathKey',this.key('wrath'))
     label('potionKey',this.key('potion'))
@@ -68,6 +73,7 @@ export class Interface {
   constructor(input:Input,choose:(a:string)=>void,change:()=>void){
     this.input=input;this.options=input.settings;this.onChoose=choose;this.onChange=change
     this.refreshKeys()
+    $('parrySkip').onclick=()=>this.onChoose('skip-parry')
     document.querySelectorAll<HTMLElement>('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon!))
     this.root.addEventListener('click',e=>{
       const button=(e.target as HTMLElement).closest('button')
@@ -117,6 +123,9 @@ export class Interface {
       this.save()
     })
     document.addEventListener('keydown',e=>{
+      if(this.screen==='play'&&!$('parrySkip').hidden&&e.code===this.skipCode&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+        e.preventDefault();this.onChoose('skip-parry');return
+      }
       if(e.code==='Escape'&&this.screen==='shop'){this.onChoose('leave-shop');return}
       if(e.code==='Escape'&&this.screen==='chapters'){this.show('title');return}
       if(this.screen==='play'||this.root.querySelector('dialog[open]')||this.input.touch?.editing||e.target instanceof HTMLSelectElement)return
@@ -249,6 +258,7 @@ export class Interface {
     $('black').style.opacity=String(Math.max(0,1-film.time/(film.kind==='escape'?1.4:.34)))
   }
   hud(w:World,drag:boolean,dt:number){
+    reveal('parrySkip',!!w.chapter?.echo?.spar?.canSkip)
     const bare=w.chapter?.equipped===false
     reveal('wrathBar',!bare)
     $('pots').parentElement!.hidden=bare

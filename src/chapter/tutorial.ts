@@ -27,6 +27,8 @@ export class Tutorial {
   age=0; check=0; replay=false
   targets:Soldier[]=[]
   spar?:Sparring
+  private rolling=false
+  private resumeLock=false
   stored?:number
   detected=0
   race=0
@@ -62,12 +64,14 @@ export class Tutorial {
   private enter(w:World,id:Lesson){
     const c=w.chapter!,p=w.player
     const keepLock=w.locked&&this.targets.includes(c.target!)
+    // Carry the lock lesson's targeting preference across the empty roll circle.
+    if(id==='roll')this.resumeLock=keepLock
     if(keepLock){w.locked=false;c.target=undefined}
     if(this.stored!==undefined){
       w.wrath=this.stored;this.stored=undefined
       if(p.action==='wrath'){p.set('idle');w.emit('wrathCancel',p)}
     }
-    this.targets=[];this.spar=undefined
+    this.targets=[];this.spar=undefined;this.rolling=false
     this.id=id;this.age=this.race=this.detected=0
     this.waiting=!c.equipped&&order(id)>order('gear')&&id!=='done'
     if(id==='done'){
@@ -77,17 +81,17 @@ export class Tutorial {
     }else if(id==='hide'){
       const guard=c.remaining.find(e=>e.home.id==='corridor')
       if(guard)Object.assign(guard,route.patrol,{waypoint:1,yaw:Math.PI/2})
-    }else if(id==='roll'||id==='parry'){
+    }else if(id==='parry'){
       this.spar=new Sparring()
       this.targets=[this.spar.guard]
-      if(keepLock){c.target=this.spar.guard;w.locked=true}
+      if(this.resumeLock)c.lock(w)
     }else if(id==='wrath'){
       this.stored=w.wrath;w.wrath=T.wrath.max
       p.stamina=Math.max(p.stamina,T.wrath.cost)
       this.targets=route.trio.map(q=>new Soldier('guard',q.x,q.z))
     }else if(id==='salute'){
       this.farewell={x:p.x+Math.sin(p.yaw)*1.65,z:p.z+Math.cos(p.yaw)*1.65}
-    }else if(this.training){
+    }else if(this.training&&id!=='roll'){
       this.targets=[new Soldier('guard',route.dummy.x,route.dummy.z)]
     }
     if(!this.replay)configure(preference.enabled,id)
@@ -191,7 +195,12 @@ export class Tutorial {
       case 'follow':if(c.equipped&&distance(p,route.circle)<1.45)this.next(w);break
       case 'block':if(p.action==='block'&&p.elapsed>.24)this.next(w);break
       case 'lock':if(w.locked&&c.target===this.targets[0])this.next(w);break
-      case 'roll':case 'parry':if(this.spar!.update(w,dt,this.id==='parry'))this.next(w);break
+      case 'roll':
+        // Wait for the player's accepted roll to finish before spawning the instructor.
+        if(p.action==='roll'&&p.elapsed===0)this.rolling=true
+        if(this.rolling&&p.action!=='roll')this.next(w)
+        break
+      case 'parry':if(this.spar!.update(w,dt))this.next(w);break
       case 'salute':
         if(this.age>2.65&&this.age-dt<=2.65)w.notice('Your strength was never taken. Only forgotten.',3)
         if(this.age>(this.replay?5.7:3.85))this.next(w)
@@ -220,6 +229,7 @@ export class Tutorial {
       case 'sprint':return route.race
       case 'gear':return w.chapter!.key?sites.stand:sites.key
       case 'follow':return route.circle
+      case 'roll':return route.dummy
       case 'salute':return this.farewell
       default:return this.targets[0]??route.circle
     }

@@ -243,8 +243,7 @@ export class TouchControls {
     if(c?.woods?.data.dash&&!c.woods.data.trained&&!film&&Math.abs(p.z+402)<9){this.guide('dash');return}
     this.swipe.hidden=film||this.turned||id!=='move'
     if(film||!echo||echo.waiting||echo.detected||echo.spar?.demo||id==='salute'){this.guide();return}
-    const guard=echo.spar?.guard
-    if(guard&&!(guard.state==='wind'&&guard.progress>(id==='roll'?.87:.98)||guard.state==='active'&&!guard.spent)){
+    if(echo.spar&&!echo.spar.cue){
       this.guide();return
     }
     const target=id==='move'||id==='follow'?'stick':id==='light'||id==='heavy'?'attack':

@@ -14,7 +14,7 @@ export const lessons = {
   heavy:  ['Hold · release', 'attack'],
   block:  ['Raise shield', 'block'],
   lock:   ['Lock on', 'lock'],
-  roll:   ['Evade', 'roll'],
+  roll:   ['Dodge roll', 'roll'],
   parry:  ['Deflect', 'parry'],
   wrath:  ['Wrath', 'wrath'],
   salute: ['Salute'],
@@ -31,6 +31,7 @@ export const route={
   raceStart:103.6, deadline:1.08, reopen:1.3,
   circle:{x:-2,z:85}, dummy:{x:-2,z:82.8},
   trio:[{x:-3.65,z:83.5},{x:-2,z:82.4},{x:-.35,z:83.5}],
+  rollStart:.58,parrySkipAfter:3,
   spar:{x:-3.58,z:81.56},wind:1.42, slash:.4, repeat:8
 }
 export const barrels:Block[]=route.cover.map(p=>({...p,w:.9,d:1.74,kind:'barrel',area:'corridor'}))

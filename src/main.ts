@@ -105,6 +105,11 @@ function run(renderer:THREE.WebGLRenderer){
     stepDistance=0;bossDistance=0;sprinting=false
   }
   function choose(action:string){
+    if(action==='skip-parry'){
+      const t=w.chapter?.echo
+      if(ui.screen==='play'&&t?.spar?.canSkip)t.next(w,true)
+      return
+    }
     const priorForest=w.chapter?.woods
     if(action.startsWith('buy')&&priorForest?.shop){
       if(buy(w,Number(action.slice(3))))sound.play('click')

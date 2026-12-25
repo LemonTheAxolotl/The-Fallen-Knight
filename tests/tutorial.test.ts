@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Tutorial, preference, configure } from '../src/chapter/tutorial.ts'
 import { route, sequence, type Lesson } from '../src/chapter/echoConfig.ts'
+import { demonstration } from '../src/chapter/echoMotion.ts'
 import { World } from '../src/world.ts'
 import { neutral, type Controls } from '../src/knight.ts'
 import { equip } from '../src/chapter/equipment.ts'
@@ -81,29 +82,61 @@ test('campaign key and armour film lead to real light, charged, block and lock c
   assert.equal(t.id,'block')
   run(w,.4,{block:true});assert.equal(t.id,'lock')
   tap(w,{lock:true});assert.equal(t.id,'roll')
+  assert.equal(w.locked,false);assert.equal(c.target,undefined)
+  assert.equal(t.targets.length,0);assert.equal(t.spar,undefined)
   assert.equal(c.gold,0);assert.equal(w.wrath,43)
+  run(w,1.8);tap(w,{roll:true,x:-1});run(w,T.roll.duration)
+  assert.equal(t.id,'parry');assert(w.locked);assert.equal(c.target,t.targets[0])
 })
-test('live instructor misses do not count, safe contact and front parry do',()=>{
+test('the Echo rolls once, with no instructor, collision or timing requirement',()=>{
   const {w,t,p,c}=start('roll')
+  assert.equal(t.spar,undefined);assert.deepEqual(t.targets,[])
+  run(w,route.rollStart+.2)
+  assert.equal(demonstration(w,t).action,'roll')
+  run(w,route.repeat)
+  assert.equal(demonstration(w,t).alpha,0)
+  assert.equal(t.id,'roll');assert.equal(t.spar,undefined)
+  p.stamina=T.roll.cost-1
+  tap(w,{roll:true});assert.equal(p.action,'idle');assert.equal(t.id,'roll')
+  p.stamina=T.roll.cost
+  tap(w,{roll:true,x:1});assert.equal(p.action,'roll');assert.equal(t.spar,undefined)
+  run(w,T.roll.duration)
+  assert.equal(t.id,'parry');assert.equal(preference.step,'parry')
+  assert.equal(w.stats.perfect,0);assert.equal(p.buff,0);assert.equal(w.wrath,43)
+  assert.equal(w.events.some(e=>e.name==='perfect'),false)
+  assert.equal(c.gold,0)
+})
+test('an immediate roll without directional input counts before the demonstration',()=>{
+  const {w,t}=start('roll')
+  tap(w,{roll:true});run(w,T.roll.duration)
+  assert.equal(t.id,'parry')
+})
+test('third unsuccessful live strike offers an optional skip without repeating per frame',()=>{
+  const {w,t,p,c}=start('parry')
   Object.assign(p,{x:-2,z:84.44,hp:1})
-  tap(w,{roll:true,x:1});run(w,1)
-  assert.equal(t.id,'roll')
-  Object.assign(p,{x:-2,z:84.44,yaw:Math.PI})
-  run(w,5.2);assert.equal(t.id,'roll');assert.equal(p.hp,1)
-  for(const id of ['roll','parry']){
-    for(let i=0;i<1800;i++){
-      const s=t.spar!
-      if(!s.demo&&s.guard.state==='active')break
-      tap(w,{})
-    }
-    assert.equal(t.spar!.guard.state,'active')
-    if(id==='roll')tap(w,{roll:true,x:-1})
-    else tap(w,{parry:true})
-    run(w,.48)
-    assert.notEqual(t.id,id)
-    Object.assign(p,{x:-2,z:84.44,yaw:Math.PI})
+  const s=t.spar!
+  run(w,3.2)
+  assert.equal(s.failures,0);assert.equal(s.canSkip,false)
+  for(let n=1;n<=3;n++){
+    for(let i=0;i<1400&&s.failures<n;i++)tap(w,{})
+    run(w,.26)
+    assert.equal(s.failures,n);assert.equal(s.canSkip,n===3)
+    assert.equal(t.id,'parry');assert.equal(p.hp,1)
   }
+  t.next(w,true)
+  assert.equal(t.spar,undefined);assert(!c.bodies.includes(s.guard))
+  assert.equal(t.id,'wrath');assert.equal(preference.step,'wrath')
+  t.stop(w);assert.equal(w.wrath,43)
+})
+test('declining the offer and landing a front parry still advances',()=>{
+  const {w,t,p,c}=start('parry')
+  Object.assign(p,{x:-2,z:84.44,yaw:Math.PI})
+  const s=t.spar!
+  for(let i=0;i<4800&&!(s.canSkip&&!s.demo&&s.guard.state==='active'&&!s.guard.spent);i++)tap(w,{})
+  assert.equal(s.canSkip,true);assert.equal(s.guard.state,'active')
+  tap(w,{parry:true});run(w,.48)
   assert.equal(t.id,'wrath');assert.equal(w.wrath,100)
+  assert.equal(t.spar,undefined)
   assert.equal(w.kills+c.gold+c.drops.length,0)
 })
 test('Wrath must reach all three, then salute and release the original exit',()=>{
@@ -160,20 +193,18 @@ test('skipping guidance still requires the real key and recovery film',()=>{
   tap(w,{jump:true});tap(w,{})
   assert.equal(t.id,'light');assert.equal(t.waiting,false);assert.equal(t.targets.length,1)
 })
-test('no free pass on jump, sprint tap, out-of-range dodge or early parry',()=>{
+test('no free pass on jump, sprint tap or early parry',()=>{
   const {w,p,t}=start('sprint')
   Object.assign(p,{x:2.7,z:99.5})
   tap(w,{z:1,sprint:true});run(w,.8,{z:1})
   assert.equal(t.id,'sprint');assert.ok(p.z>99)
-  for(const step of ['roll','parry'] as const){
-    const trial=start(step)
-    Object.assign(trial.p,{x:-2,z:84.2})
-    run(trial.w,3.2)
-    tap(trial.w,step==='parry'?{parry:true}:{roll:true})
-    run(trial.w,2.6)
-    assert.equal(trial.t.id,step)
-    assert.equal(trial.p.hp,100)
-  }
+  const trial=start('parry')
+  Object.assign(trial.p,{x:-2,z:84.2})
+  run(trial.w,3.2)
+  tap(trial.w,{parry:true})
+  run(trial.w,2.6)
+  assert.equal(trial.t.id,'parry')
+  assert.equal(trial.p.hp,100)
 })
 test('reload at every challenge preserves its step and never saves borrowed charge',()=>{
   for(const id of sequence.slice(0,-1)){

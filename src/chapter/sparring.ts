@@ -6,15 +6,20 @@ import { route } from './echoConfig.ts'
 import { clear, travel } from './geometry.ts'
 import { Soldier } from './soldier.ts'
 
-// The instructor never joins the reward-bearing party. The same swept blade,
-// facing and safe windows apply, but failed attempts only produce feedback.
+// Only the parry lesson uses this harmless instructor.
 export class Sparring {
   guard=new Soldier('guard',route.spar.x,route.spar.z)
   demo=true
   timer=0
   idle=0
+  failures=0
+  get canSkip(){return this.failures>=route.parrySkipAfter}
+  get cue(){
+    const e=this.guard
+    return !this.demo&&((e.state==='wind'&&e.progress>.98)||(e.state==='active'&&!e.spent))
+  }
   get slow(){return this.demo&&this.timer>1.36&&this.timer<2.07}
-  update(w:World,dt:number,parry:boolean){
+  update(w:World,dt:number){
     const e=this.guard,p=w.player,c=w.chapter!
     this.timer+=dt
     e.elapsed+=dt
@@ -27,8 +32,8 @@ export class Sparring {
         if(e.state==='wind'){e.set('active',route.slash);w.emit('light',e)}
         if(!e.spent&&t>=route.wind+.155){
           e.spent=true
-          if(parry)e.set('stagger',1)
-          w.emit(parry?'parry':'perfect',e)
+          e.set('stagger',1)
+          w.emit('parry',e)
         }
       }else if(e.state==='active')e.set('recover')
       if(t>2.72){this.demo=false;e.set('pursue')}
@@ -54,15 +59,11 @@ export class Sparring {
       const arc=(t:number)=>e.yaw+(t*2-1)*tactics.swordArc
       if(!e.spent&&clear(e,p,c.walls)&&sweepArc(e,p,arc(e.progress-dt/e.duration),arc(e.progress),e.spec.reach,.1)){
         e.spent=true
-        const evade=p.action==='roll'&&p.elapsed+1e-8>=T.roll.safe&&p.elapsed+1e-8<T.roll.unsafe
         const deflect=p.action==='parry'&&p.elapsed<T.knight.parry&&Math.abs(wrap(angle(p,e)-p.yaw))<T.knight.blockArc
-        if(deflect||evade){
-          w.emit(deflect?'parry':'perfect',p)
-          if(deflect===parry)return true
-        }else{
-          p.hit=.8;w.emit('block',p)
-          w.notice(p.action==='idle'?'Watch the blade':'Try again',.72)
-        }
+        if(deflect){w.emit('parry',p);return true}
+        this.failures++
+        p.hit=.8;w.emit('block',p)
+        w.notice(p.action==='idle'?'Watch the blade':'Try again',.72)
       }
       if(e.progress>=1)e.set('recover',1.12)
     }else if(e.progress>=1){

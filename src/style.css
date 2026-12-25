@@ -171,6 +171,8 @@ dd{color:var(--gold);text-align:right}
 #hud #echoKeys kbd{transition:transform .12s,background .12s}
 #hud #echoKeys kbd.lit,#hud #echoKeys.pulse kbd{color:#170f02;text-shadow:none;background:#ffdc81;box-shadow:0 0 .6em #ffa936;transform:translateY(.09em) scale(1.09)}
 #echoCheck{top:38%;left:50%;font:700 2em Source;text-shadow:0 0 14px #f90}
+#parrySkip{position:absolute;inset:auto 0 calc(5% + env(safe-area-inset-bottom));margin:auto;width:max-content;min-height:44px;padding:.55em 1em;gap:.7em;pointer-events:auto;touch-action:manipulation;color:#ffe3a6;font:600 1em Cinzel,Georgia,serif;background:#0a1015ed;border:1px solid var(--gold)}
+.mobile #parrySkipKey{display:none}
 .prefs [data-action=replay-echo]{margin-top:.7rem}
 #aimHelp{top:4.6%;font-size:.94em;max-width:42%;text-align:center;justify-content:center;white-space:normal}
 #notice{top:17%;font-size:1.25em;letter-spacing:.09em;color:#f3d698}

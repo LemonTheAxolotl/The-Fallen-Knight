@@ -9,7 +9,7 @@ import type { Tutorial } from './tutorial.ts'
 // Body, inventory or AI and cannot trigger gameplay events.
 export function demonstration(w:World,e:Tutorial){
   const p=w.player,id=e.id,a=e.age,pi=Math.PI
-  const t=e.spar?.timer??(id==='salute'?a:a%route.repeat)
+  const t=e.spar?.timer??(id==='salute'||id==='roll'?a:a%route.repeat)
   const m={x:1,y:0,z:117.2,yaw:0,action:'idle',t:0,sprinting:false,moveZ:0,moveX:0,rollYaw:0,
     gesture:undefined as Pose['gesture'],alpha:smooth(t/.32)*smooth((route.repeat-t)/.45)}
   function walk(x:number,z:number,toX:number,toZ:number,start:number,duration:number){
@@ -58,15 +58,18 @@ export function demonstration(w:World,e:Tutorial){
       break
     }
     case 'follow':walk(.73,84.53,-2,85,.38,1.42);break
-    case 'roll':case 'parry':{
+    case 'roll':{
+      const u=(t-route.rollStart)/T.roll.duration
+      m.x=route.circle.x+T.roll.distance*(smooth(u)-.5)
+      m.z=route.dummy.z;m.yaw=pi;m.rollYaw=-pi/2
+      act('roll',route.rollStart,T.roll.duration)
+      m.alpha*=smooth((2.5-t)/.48)
+      break
+    }
+    case 'parry':{
       m.z=route.spar.z+1.68;m.x=route.spar.x;m.yaw=pi
       m.alpha*=e.spar!.demo?smooth((3.07-t)/.4):0
-      if(id==='roll'){
-        const start=.38+route.wind
-        act('roll',start,T.roll.duration)
-        m.x+=2.85*smooth((t-start)/T.roll.duration)
-        m.rollYaw=-pi/2
-      }else act('parry',.38+route.wind+.066,T.knight.miss)
+      act('parry',.38+route.wind+.066,T.knight.miss)
       break
     }
     case 'salute':
