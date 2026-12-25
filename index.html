@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#0b111b"/>
+  <link rel="icon" href="./crest.svg" type="image/svg+xml">
+  <title>The Fallen Knight · The Escape from Ironhold</title>
+</head>
+<body>
+  <canvas id="scene" tabindex="0" aria-label="Ironhold courtyard"></canvas>
+  <div id="shade"></div>
+  <div id="damage" hidden></div>
+  <div id="cinema" hidden><div id="black"></div><div id="caption"></div><div id="skip">Press <kbd id="skipKey"></kbd> to skip</div></div>
+  <main id="interface" aria-live="polite"></main>
+  <div id="hud" hidden>
+    <div id="status">
+      <div id="spectral" hidden></div>
+      <div class="stat"><i data-icon="heart"></i><div class="meter"><div id="hp"></div></div><span id="health"></span></div>
+      <div class="stat"><i data-icon="bolt"></i><div class="meter"><div id="sp"></div></div><span id="stamina"></span></div>
+      <div class="stat" id="wrathBar" aria-label="Wrath of the Fallen"><i><kbd id="wrathKey"></kbd></i><div class="meter"><div id="wrath"></div></div><span id="wrathValue"></span></div>
+      <div class="stat pot"><i data-icon="potion"></i><span id="pots"></span><kbd id="potionKey"></kbd></div>
+    </div>
+    <div id="goal"><i data-icon="bell"></i><span></span></div>
+    <div id="quest" hidden><div id="route"></div><i id="bearing">↑</i><span id="task"></span><div id="coins"></div></div>
+    <div id="prompt" hidden></div>
+    <div id="reticle" hidden></div>
+    <div id="telegraph" hidden></div>
+    <div id="notice" hidden></div>
+    <div id="boss" hidden>
+      <div id="bossName">The Executioner</div>
+      <div class="meter">
+        <div id="bhp"></div><b style="left:60%"></b><b style="left:25%"></b>
+      </div>
+    </div>
+    <div id="echoKeys" hidden></div><div id="echoCheck" hidden>✓</div>
+    <button id="parrySkip" type="button" hidden>Skip Challenge <kbd id="parrySkipKey"></kbd></button>
+    <div id="aimHelp" hidden></div>
+  </div>
+  <div id="touch" hidden></div>
+  <div id="rotate" hidden><span>Rotate your device</span>Play in landscape</div>
+  <div id="loading"><img src="./crest.svg" alt="">Entering Ironhold</div>
+  <noscript>Enable JavaScript to play The Fallen Knight.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
