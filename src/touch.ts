@@ -5,6 +5,7 @@ import { T } from './tuning.ts'
 import { clamp } from './motion.ts'
 import { movement,touchDevice,type Positions } from './mobileSettings.ts'
 import { symbols,ids,emblem,arrange,finger,type Button } from './touchArt.ts'
+import {dash} from './woods/abilities.ts'
 import './touch.css'
 
 type Pointer={key:Button|'camera';x:number;y:number;r:number}
@@ -217,28 +218,29 @@ export class TouchControls {
   }
   draw(w:World){
     if(this.editing||!this.enabled)return
-    const c=w.chapter,p=w.player,bare=c?.equipped===false,film=!!c?.film
+    const c=w.chapter,p=w.player,bare=c?.equipped===false,film=!!(c?.film||c?.woods?.film)
     const echo=c?.echo,id=echo?.id
     const buttons=this.buttons
     for(const k of ids){
       const btn=buttons[k]
       const hidden=k==='pause'?false:film?k!=='skip':k==='skip'||(bare&&['wrath','potion','block'].includes(k))||
-        (k==='crouch'&&!bare)||(k==='interact'&&!(c?c.nearby(w):w.nearby))||
+        (k==='dash'&&!c?.woods?.data.dash)||(k==='crouch'&&!bare)||(k==='interact'&&!(c?.woods?c.woods.near(w):c?c.nearby(w):w.nearby))||
         (k==='potion'&&!!echo?.training)||(k==='wrath'&&!!echo?.training&&id!=='wrath')
       if(btn.hidden!==hidden)btn.hidden=hidden
       if(hidden)continue
       const on=k==='sprint'?this.sprint:k==='lock'?w.locked:k==='crouch'?c?.crouching:false
       const ready=k==='wrath'?w.wrath===T.wrath.max&&!w.wrathImpact&&p.stamina>=T.wrath.cost:
-        k==='potion'?p.hp<T.knight.hp&&p.potions>0:k==='attack'?p.ready:k==='interact'
+        k==='dash'?!c?.woods?.dash.wait&&p.stamina>=dash.cost:k==='potion'?p.hp<p.maxHP&&p.potions>0:k==='attack'?p.ready:k==='interact'
       btn.classList.toggle('on',!!on)
       btn.classList.toggle('ready',ready)
       const busy=k==='roll'?p.action==='roll':k==='jump'?p.action==='jump':k==='parry'?p.action==='parry'||p.action==='kick':
         k==='attack'?['light','heavy','rising'].includes(p.action):k==='wrath'?p.action==='wrath'||p.action==='wrathRecovery':k==='potion'&&p.action==='drink'
-      const cool=busy?1-p.progress:k==='wrath'?1-w.wrath/T.wrath.max:0
+      const cool=k==='dash'?(c?.woods?.dash.wait??0)/dash.cooldown:busy?1-p.progress:k==='wrath'?1-w.wrath/T.wrath.max:0
       const value=Math.round(360*cool)+'deg'
       if(btn.style.getPropertyValue('--cool')!==value)btn.style.setProperty('--cool',value)
     }
     if(film)this.turned=false
+    if(c?.woods?.data.dash&&!c.woods.data.trained&&!film&&Math.abs(p.z+402)<9){this.guide('dash');return}
     this.swipe.hidden=film||this.turned||id!=='move'
     if(film||!echo||echo.waiting||echo.detected||echo.spar?.demo||id==='salute'){this.guide();return}
     const guard=echo.spar?.guard

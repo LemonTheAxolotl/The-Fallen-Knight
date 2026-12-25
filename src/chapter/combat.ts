@@ -26,7 +26,13 @@ export function hurtSoldier(w:World,e:Soldier,amount:number,style:'light'|'heavy
   }
   if(!e.hp){
     w.kills++
-    e.set('dead',tactics.death);award(w,e)
+    e.set('dead',tactics.death)
+    if(w.chapter?.woods)w.chapter.woods.defeat(w,e as import('../woods/enemies.ts').Beast)
+    else award(w,e)
+  }else if(w.chapter?.woods){
+    if(e===w.chapter.woods.king)return
+    if(e.kind==='heavy'&&style==='heavy')e.set('stagger',.83)
+    else if(!e.attacking&&e.spec.hp<200)e.set('stagger',.19)
   }else if(shield||style==='wrath'||(e.kind!=='heavy'&&style==='heavy'&&!e.attacking)){
     e.set('stagger',shield?1.04:.53)
   }

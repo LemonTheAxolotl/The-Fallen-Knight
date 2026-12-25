@@ -1,7 +1,7 @@
 import {actions, defaultBindings, keyName, propose, slots, type Action, type Bindings, type Position} from './bindings.ts'
 import type {Input} from './input.ts'
 
-const movement:Action[]=['forward','backward','left','right','sprint','crouch','jump','roll']
+const movement:Action[]=['forward','backward','left','right','sprint','crouch','jump','roll','dash']
 const combat:Action[]=['attack','block','parry','interact','wrath','potion','lock']
 const camera:Action[]=['lookLeft','lookRight','lookUp','lookDown','drag']
 const names=['Primary','Secondary']

@@ -1,6 +1,10 @@
-# The Fallen Knight · v0.2 The Escape from Ironhold
+# The Fallen Knight · v0.3 The Whispering Woods
 
 ## Play
+
+Open **Play The Fallen Knight.html** in Chrome or use the hosted build. Stay in the same browser and location as your original save. **Chapter Selection → II · The Whispering Woods** unlocks after walking through Ironhold’s gate. Completed Chapter I saves unlock it automatically. The Chapter I results screen also offers **Continue Adventure**.
+
+Follow the compass, clear the wolves and use **E** beside the fire to save. Trade with the hooded merchant. Take the western fort road or the eastern den path, or explore both. In the village, find the survivor. At the shrine, copy the golden knight’s dash. The final sanctuary saves a separate retry point. Winning unlocks **Antler King Practice** in Chapter Selection and chapter replay with your upgrades.
 
 **Echoes of the Past** starts after the prison collapse. Follow the golden knight and copy his movements. Pause with **Esc** to skip one challenge or the entire tutorial. Choose **Settings → Replay Tutorial** for a separate practice run that leaves your campaign and tutorial progress intact.
 
@@ -29,7 +33,8 @@ The table and examples use the defaults. In-game prompts and the Field Guide ref
 | Action | Input |
 | --- | --- |
 | Move relative to the camera | W A S D |
-| Look around when unlocked | Mouse or arrow keys. If capture is unavailable, hold V and drag with the left mouse button. |
+| Look around when unlocked | Mouse or arrow keys. If capture is unavailable, hold B and drag with the left mouse button. |
+| Spectral Dash | V or the double-chevron button after unlocking at the shrine. Aim with movement. Costs 30 stamina and recharges in 8 seconds. |
 | Sprint | Hold Q while moving. |
 | Roll | Tap Shift with a direction. No direction rolls backward when locked, forward when free. |
 | Crouch or stand as a prisoner | Tap C, then use the movement keys. Sprint cancels crouch. |

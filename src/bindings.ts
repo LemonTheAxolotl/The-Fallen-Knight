@@ -20,7 +20,8 @@ export const actions={
   lookRight:['Look Right','ArrowRight',''],
   lookUp:['Look Up','ArrowUp',''],
   lookDown:['Look Down','ArrowDown',''],
-  drag:['Drag Camera','KeyV','']
+  dash:['Spectral Dash','KeyV',''],
+  drag:['Drag Camera','KeyB','']
 } as const
 
 export type Action=keyof typeof actions
@@ -65,6 +66,14 @@ export function warning(code:string){
 export function readBindings(saved?:Partial<Bindings>):Bindings{
   const map=defaultBindings(),used=new Set<string>()
   if(!saved)return map
+  if(!saved.dash&&saved.drag){
+    const used=new Set(Object.values(saved).flat())
+    const free=['KeyB','KeyN','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','KeyL','KeyM','KeyH','KeyZ','KeyK','KeyJ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','F7','F8','F9','F10','Minus','Equal','BracketLeft','BracketRight','Backslash','Period','Comma','Slash','Backquote','Semicolon','Quote','Home','End'].find(k=>!used.has(k))!
+    const drag=saved.drag
+    saved={...saved,dash:['KeyV','']}
+    if(drag[0]==='KeyV'&&!drag[1])saved.drag=[free,'']
+    else if(used.has('KeyV'))saved.dash=[free,'']
+  }
   for(const id of ids){
     const pair=saved[id]
     if(!Array.isArray(pair)||pair.length!==2||!valid(pair[0])||(pair[1]!==''&&!valid(pair[1])))return defaultBindings()

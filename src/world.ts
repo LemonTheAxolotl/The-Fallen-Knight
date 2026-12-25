@@ -50,6 +50,7 @@ export class World {
     this.emit('bell',bell); this.emit('intro',this.boss)
   }
   chargeWrath(amount:number){
+    if(this.chapter?.woods?.spent)return
     if(this.chapter?.equipped!==false&&this.inCombat&&(this.mode==='escape'||!this.wrathImpact))
       this.wrath=Math.max(0,Math.min(T.wrath.max,this.wrath+amount))
   }
@@ -59,6 +60,7 @@ export class World {
     // The impact also marks the single cast as spent, even on a miss.
     this.wrathImpact={x,z,yaw,time:this.time}
     this.wrath=0
+    if(this.chapter?.woods?.king)this.chapter.woods.spent=true
     this.emit('wrathImpact',this.player)
     if(this.chapter?.echo?.training){this.chapter.echo.burst(this);return}
     if(this.mode==='escape'&&this.chapter){
@@ -94,6 +96,7 @@ export class World {
   incoming(token:{spent:boolean}, kind:Attack,foe?:Soldier,bearing?:number){
     if(token.spent || (foe?this.mode!=='escape':this.mode!=='duel')) return
     token.spent=true
+    if(this.chapter?.woods?.dash.time)return
     const p=this.player, b=this.boss, k=T.knight, r=T.roll
     if(p.action==='roll' && p.elapsed+1e-9>=r.safe && p.elapsed<r.unsafe-1e-9) {
       if(p.elapsed<r.perfectEnd-1e-9){
@@ -144,6 +147,9 @@ export class World {
   }
   step(c:Controls,dt:number=T.step){
     const p=this.player,b=this.boss
+    const woods=this.chapter?.woods
+    if(woods?.film){woods.advance(this,dt,c.jump);return}
+    if(woods?.shop)return
     if(this.chapter?.film){this.chapter.film.advance(this,dt,c.jump);return}
     this.time+=dt
     this.slow=Math.max(0,this.slow-dt); this.flash=Math.max(0,this.flash-dt)
@@ -160,11 +166,11 @@ export class World {
       if(this.chapter.echo)c=this.chapter.echo.before(this,c,dt)
       if(c.lock)this.chapter.lock(this)
       if(c.interact&&p.action==='idle')this.chapter.interact(this)
-      if(this.chapter.film)return
+      if(this.chapter.film||woods?.shop)return
       if(this.wrathImpact&&this.time-this.wrathImpact.time>=1.65)this.wrathImpact=undefined
     }
     const px=p.x,pz=p.z,bx=b.x,bz=b.z
-    p.update(this,c,dt)
+    if(!woods?.dash.step(this,c,dt))p.update(this,c,dt)
     if(this.exploring)this.chapter!.update(this,dt)
     if(this.fighting) b.update(this,dt)
     if(this.wave && this.mode==='duel'){

@@ -1,6 +1,20 @@
 @font-face{font-family:Source;src:url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2');font-weight:200 900;font-display:swap}
 :root{--gold:#d6b985;--light:#f4edda;--line:#b89a6a8a;--ink:#091219;color:var(--light);font:500 clamp(15px,1.2vw,21px) Source,Arial,sans-serif;background:#091119}
 *{box-sizing:border-box}
+#spectral{color:#ffdb84;font-size:.87em}
+#caption,#notice{white-space:pre-line;text-align:center}
+body:not(.mobile) #hud #notice{white-space:normal;max-width:64%;overflow-wrap:anywhere}
+#boss.antler b:first-of-type{left:30%!important}
+#boss.antler b:last-of-type{left:70%!important}
+.shop,.chapters{border-block:1px solid var(--line);background:#091621e8}
+.shop .buy{width:100%;padding:.6em 1em;justify-content:space-between;text-align:left;background:#1c2a32;border-bottom:1px solid var(--line)}
+.shop .buy:disabled{opacity:.56}
+.shop .buy b,.shop small{color:var(--gold);display:block}
+.shop .choice,.results .choice{margin-top:.65em}
+.chapters .choice{width:100%;font-size:.84em}
+.chapters p{margin:.45em 0;color:#c6b799}
+#title{overflow-y:auto;justify-content:safe center}
+#title>*{flex-shrink:0}
 body,h1,h2,button,p{margin:0}
 body{width:100vw;height:100dvh;overflow:hidden;user-select:none}
 [hidden]{display:none!important}

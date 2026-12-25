@@ -15,6 +15,10 @@ import { direct } from './chapter/direction.ts'
 import { ground } from './chapter/layout.ts'
 import { clearCheckpoint, loadCheckpoint } from './chapter/checkpoints.ts'
 import { ChapterView } from './chapter/view.ts'
+import { ForestView } from './woods/view.ts'
+import { Forest } from './woods/forest.ts'
+import { journey,replay } from './woods/saves.ts'
+import { buy } from './woods/merchant.ts'
 import { developer } from './chapter/developer.ts'
 import { Tutorial, preference } from './chapter/tutorial.ts'
 import { EchoView } from './chapter/echoView.ts'
@@ -37,6 +41,7 @@ function run(renderer:THREE.WebGLRenderer){
   const scene=new THREE.Scene()
   reflectSky(scene,renderer,quality==='low')
   const arena=new Arena(scene,quality==='low')
+  const grove=new ForestView(scene)
   const chapter=new ChapterView(scene)
   const echo=new EchoView(scene,arena)
   const mist=new Mist(scene)
@@ -89,6 +94,7 @@ function run(renderer:THREE.WebGLRenderer){
   canvas.addEventListener('webglcontextlost',()=>{pause();unavailable()})
   function pause(){
     if(ui.screen!=='play')return
+    w.chapter?.woods?.save(w)
     if(w.player.action==='charge'||w.player.action==='block')w.player.set('idle')
     w.player.queued=false
     input.stop();sound.pause();ui.show('pause',w)
@@ -99,6 +105,12 @@ function run(renderer:THREE.WebGLRenderer){
     stepDistance=0;bossDistance=0;sprinting=false
   }
   function choose(action:string){
+    const priorForest=w.chapter?.woods
+    if(action.startsWith('buy')&&priorForest?.shop){
+      if(buy(w,Number(action.slice(3))))sound.play('click')
+      ui.show('shop',w);return
+    }
+    if(action==='leave-shop'&&priorForest){priorForest.shop=false;action='resume'}
     if(action==='toggle-echo'){
       if(!preference.enabled){
         w.chapter?.echo?.stop(w)
@@ -133,11 +145,21 @@ function run(renderer:THREE.WebGLRenderer){
       const checkpoint=w.chapter?.checkpoint
       const testing=w.chapter?.practice
       w=new World()
+      if(['woods','king','forest-retry'].includes(action)){
+        const retry=action==='forest-retry'
+        let j=retry?priorForest?.data:journey()
+        if(!j){ui.show('title');return}
+        const practice=action==='king'||(retry&&!!priorForest?.practice)
+        if(practice)j={...j,seconds:0,deaths:0,kills:0,perfect:0,earned:0,dash:true,trained:true}
+        else if(j.complete)j=replay(j)
+        w.campaign(undefined,false)
+        new Forest(w,j,practice)
+      }
       if(action==='retry') w.start()
       if(action==='play'||action==='continue'||action==='respawn')
         w.campaign(action==='continue'?loadCheckpoint():action==='respawn'?checkpoint:undefined)
       if(action==='respawn'&&testing&&w.chapter)w.chapter.practice=true
-      if(w.chapter)Tutorial.attach(w,!!suspended)
+      if(w.chapter&&!w.chapter.woods)Tutorial.attach(w,!!suspended)
       restart()
     }
     ui.show('play');input.activate();last=performance.now()
@@ -150,14 +172,18 @@ function run(renderer:THREE.WebGLRenderer){
   function tick(dt:number){
     const c=input.read(camera,w.locked,dt)
     const old=w.mode
-    const prior=w.chapter?.film
+    const prior=w.chapter?.film??w.chapter?.woods?.film
     w.step(c,dt)
     camera.orbitInput=0
-    if(prior!==w.chapter?.film){
+    const next=w.chapter?.film??w.chapter?.woods?.film
+    if(w.chapter?.woods?.shop){
+      input.stop();sound.pause();ui.show('shop',w);return
+    }
+    if(prior!==next){
       input.clear();camera.reset(w);sound.reset();fx.reset()
       w.events.length=0
     }
-    if(prior||w.chapter?.film){
+    if(prior||next){
       for(const cue of w.events)sound.play(cue.name)
       w.events.length=0;return
     }
@@ -190,8 +216,10 @@ function run(renderer:THREE.WebGLRenderer){
   function draw(dt:number,title:boolean){
     const p=w.player,b=w.boss
     const film=w.chapter?.film
+    const woods=w.chapter?.woods
+    grove.switchScene(!!woods)
     const shot=film?direct(film,camera.view,settings.reduced):undefined
-    const time=title?titleTime:film?.time??w.time
+    const time=title?titleTime:film?.time??woods?.film?.time??w.time
     const costume=w.chapter?.equipped===false?{club:w.chapter.club,crouch:w.chapter.crouching,scene:film?.kind,time}:undefined
     arena.update(dt,!title && w.mode==='practice',w.mode==='won'||w.mode==='results',
       w.chapter&&!w.chapter.bossStarted?p.z:undefined)
@@ -202,9 +230,9 @@ function run(renderer:THREE.WebGLRenderer){
     player.root.rotation.y=p.yaw+(title?-.21:0)
     if(shot){player.root.position.set(shot.x,0,shot.z);player.root.rotation.y=Math.PI}
     player.pose({time,dt,action:p.action,t:p.progress,sprinting,costume,
-      ...(shot?{moveX:0,moveZ:shot.speed}:p.localVelocity()),rollYaw:p.rollDir-p.yaw,
+      ...(shot?{moveX:0,moveZ:shot.speed}:woods?.film?.kind==='road'?{moveX:0,moveZ:time<12?.95:0}:p.localVelocity()),rollYaw:p.rollDir-p.yaw,
       phase:1,gold:p.buff>0||p.ready||p.action==='wrath'||(p.action==='wrathRecovery'&&p.progress<.5),hit:p.hit})
-    enemy.root.visible=!title&&w.mode!=='practice'&&(!w.chapter||w.chapter.bossStarted||p.z<27)
+    enemy.root.visible=!woods&&!title&&w.mode!=='practice'&&(!w.chapter||w.chapter.bossStarted||p.z<27)
     if(enemy.root.visible){
       enemy.root.position.set(b.x,b.y,b.z);enemy.root.rotation.y=b.yaw
       enemy.pose({time,dt,...b.pose,...b.localVelocity(),rollYaw:0,phase:b.phase,gold:false,hit:b.hit})
@@ -212,11 +240,12 @@ function run(renderer:THREE.WebGLRenderer){
     fx.draw(w,player,enemy,dt)
     chapter.draw(w,dt,camera.view,camera.yaw,settings.warnings)
     echo.draw(w,dt,camera.view,input)
+    grove.draw(w,dt,camera.view,player,quality,settings.warnings)
     renderer.render(scene,camera.view)
     if(ui.screen==='play'){
       touch.draw(w)
-      ui.cinema(film)
-      if(film)return
+      ui.cinema(film??woods?.film)
+      if(film||woods?.film)return
       ui.hud(w,input.fallback,dt)
       const target=w.target
       lockPoint.set(target.x,target===b?1.82:ground(target.z)+1.24,target.z).project(camera.view)
@@ -246,7 +275,7 @@ function run(renderer:THREE.WebGLRenderer){
       const next=auto.sample(real,quality)
       if(next!==quality){quality=next;configure()}
     }
-    const title=ui.screen!=='play'&&ui.home==='title'&&ui.screen!=='lost'&&ui.screen!=='results'
+    const title=ui.screen!=='play'&&ui.screen!=='shop'&&ui.home==='title'&&ui.screen!=='lost'&&ui.screen!=='results'
     if(title){titleTime+=dt;draw(dt,true)}
     else if(ui.screen==='play') {
       const elapsed=clock.run(dt,tick,()=>w.slow>0?T.roll.slowRate:w.chapter?.echo?.spar?.slow ? .46 : 1)

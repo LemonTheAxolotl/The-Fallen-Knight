@@ -72,7 +72,8 @@ export class FollowCamera {
     const prison=w.chapter&&(!w.chapter.bossStarted||w.mode==='won'||w.mode==='results')
     const edge=prison?Infinity:T.wall-.34
     const lockMix=this.shoulder/.54
-    const desired=exploration.pull+(5.08-exploration.pull)*lockMix
+    const giant=!!w.chapter?.woods?.king
+    const desired=exploration.pull+(5.08-exploration.pull)*lockMix+(giant?2.8:w.chapter?.woods?.dash.time?1.2:0)
     const maxX=(edge+Math.sign(v.x)*this.x)/Math.max(.00001,Math.abs(v.x))
     const maxZ=(edge+Math.sign(v.z)*this.z)/Math.max(.00001,Math.abs(v.z))
     let room=Math.max(.005,Math.min(maxX,maxZ))
@@ -88,7 +89,7 @@ export class FollowCamera {
     // Maintain overhead clearance until the camera has actually left the wall.
     const close=1-clamp(Math.min(room/desired,this.pull/exploration.pull))
     const ahead=exploration.aim+(Math.min(d*.52,2.65)-exploration.aim)*lockMix
-    const h=exploration.height+(1.98-exploration.height)*lockMix+(w.chapter?ground(p.z):0)
+    const h=exploration.height+(1.98-exploration.height)*lockMix+(w.chapter?ground(p.z):0)+(giant?.83:0)
     let y=h+(this.pull+ahead)*Math.tan(this.pitch)+close*3.95
     if(prison&&p.z>69)y=Math.min(y,p.z>111?4.11:5.02)
     this.shake=Math.max(0,this.shake-dt*.58)

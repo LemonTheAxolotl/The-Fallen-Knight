@@ -11,6 +11,8 @@ import { T } from './tuning.ts'
 import type { World } from './world.ts'
 import type { Film } from './chapter/cinematics.ts'
 import { ending } from './chapter/dialogue.ts'
+import {journey} from './woods/saves.ts'
+import {goods,offer,descriptions} from './woods/merchant.ts'
 import { loadCheckpoint } from './chapter/checkpoints.ts'
 import { objective } from './chapter/objectives.ts'
 
@@ -42,7 +44,7 @@ const hints={
   dash:'The double horn warns of an unblockable rush. Step sideways and let him hit the wall.',
   slam:'Jump as the shockwave reaches your feet, or roll through it. Your shield cannot stop it.'
 }
-type Screen='title'|'pause'|'settings'|'mobile'|'controls'|'guide'|'play'|'lost'|'results'|'confirm'
+type Screen='title'|'pause'|'settings'|'mobile'|'controls'|'guide'|'play'|'lost'|'results'|'confirm'|'chapters'|'shop'
 export class Interface {
   private teaching=false
   screen:Screen='title'
@@ -73,7 +75,7 @@ export class Interface {
       if(this.screen==='controls'&&this.editor?.handle(button))return
       const a=button.dataset.action
       if(!a)return
-      if(a==='settings'||a==='controls'||a==='guide'||a==='mobile')this.show(a)
+      if(a==='settings'||a==='controls'||a==='guide'||a==='mobile'||a==='chapters')this.show(a)
       else if(a==='arrange')this.input.touch?.edit()
       else if(a==='reset-mobile'){this.options.mobile=mobileDefaults();this.save();this.show('mobile')}
       else if(a==='apply'&&this.editor){
@@ -115,6 +117,8 @@ export class Interface {
       this.save()
     })
     document.addEventListener('keydown',e=>{
+      if(e.code==='Escape'&&this.screen==='shop'){this.onChoose('leave-shop');return}
+      if(e.code==='Escape'&&this.screen==='chapters'){this.show('title');return}
       if(this.screen==='play'||this.root.querySelector('dialog[open]')||this.input.touch?.editing||e.target instanceof HTMLSelectElement)return
       if(e.code==='Escape'&&!e.repeat && this.editor)this.show(this.home)
       if(e.code==='ArrowDown'||e.code==='ArrowUp'){
@@ -146,14 +150,29 @@ export class Interface {
     if(screen==='play'){this.root.innerHTML='';return}
     if(screen==='title'){
       const saved=loadCheckpoint()
+      const j=journey(saved)
       this.root.innerHTML='<div id="title">'+crest+
-      '<h1>The Fallen <strong>Knight</strong></h1><div class="chapter"><span>Chapter 1 · The Escape from Ironhold</span>'+(saved?.complete?'<b class="chapter-done" title="Completed">✓</b>':'')+'</div><div class="chapter next">Chapter 2 — Coming Soon</div>'+
-      '<nav>'+(saved&&!saved.complete?b('continue','Continue','gate',true):'')+b('play',saved?.complete?'Replay Chapter 1':'New Escape','sword',!saved||saved.complete)+b('practice','Boss Practice','bell')+links+'</nav></div>'+
-      '<div class="version">v0.2</div><div class="tools"><button data-action="mute" aria-label="Toggle sound" title="Toggle sound">'+icon(o.volume?'sound':'mute')+
+      '<h1>The Fallen <strong>Knight</strong></h1><div class="chapter"><span>'+(j?'II · The Whispering Woods':'I · The Escape from Ironhold')+'</span></div>'+
+      '<nav>'+(saved&&!saved.complete?b('continue','Continue','gate',true):j?b('woods',j.complete?'Replay Woods':'Continue Adventure','gate',true):'')+b('play',saved?.complete?'Replay Chapter 1':'New Escape','sword',!saved&&!j)+b('chapters','Chapter Selection','gate')+b('practice','Boss Practice','bell')+links+'</nav></div>'+
+      '<div class="version">v0.3</div><div class="tools"><button data-action="mute" aria-label="Toggle sound" title="Toggle sound">'+icon(o.volume?'sound':'mute')+
       '</button><button data-action="full" aria-label="Fullscreen" title="Fullscreen">'+icon('full')+'</button></div>'
     }else{
       const header=(title:string)=>'<h2>'+title+'</h2>'+line
       let body=''
+      if(screen==='chapters'){
+        const j=journey()
+        const saved=loadCheckpoint()
+        body=header('Chapters')+'<nav>'+b(saved&&!saved.complete?'continue':'play','I · The Escape from Ironhold','gate')+
+          (j?b('woods',j.complete?'II · Replay the Woods':'II · The Whispering Woods','sword',true):'<p>II · The Whispering Woods · Locked</p>')+
+          '<p>III · The Abandoned Kingdom · Locked</p>'+(j?.practiceUnlocked?b('king','Antler King Practice','bell'):'')+back+'</nav>'
+      }
+      if(screen==='shop'&&w){
+        body=header('Road merchant')+'<p>'+w.chapter!.gold+' gold · '+w.player.bonus+' bonus sword damage</p>'+
+        goods.map((_,i)=>{
+          const o=offer(w,i)
+          return '<button class="buy" data-action="buy'+i+'" '+(o.can?'':'disabled')+'><span>'+o.label+' · '+o.current+(o.full?' max':' → '+o.next)+'<small>'+descriptions[i]+'</small></span><b>'+o.price+' gold</b></button>'
+        }).join('')+b('leave-shop','Leave','back')
+      }
       if(screen==='confirm')body=header('Start a new game?')+'<p>This will overwrite your saved Chapter 1 progress'+(loadCheckpoint()?.complete?' and completion mark':'')+'.</p><nav>'+b('confirm-play','Start New Game','sword',true)+b('cancel-play','Keep Saved Progress','back')+'</nav>'
       if(screen==='pause')body=header('Paused')+'<nav>'+b('resume','Resume','sword',true)+
         (this.teaching?b('skip-challenge','Skip Challenge','sword')+b('skip-tutorial','Skip Tutorial','back'):'')+links+b('title','Main menu','back')+'</nav>'
@@ -181,6 +200,13 @@ export class Interface {
           ['Playtime',playtime],['Enemies defeated',w.kills],['Deaths',w.deaths],['Perfect dodges',w.stats.perfect]
         ].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>'+b('title','Main menu','back',true)
       }
+      const forest=w?.chapter?.woods
+      if(screen==='lost'&&forest)body=header('You fell')+'<p>Watch the wind-up. Roll as the strike begins.</p><nav>'+b('forest-retry',forest.king?'Retry Antler King':'Return to checkpoint','retry',true)+b('title','Main menu','back')+'</nav>'
+      if(screen==='results'&&w&&forest){
+        const j=forest.data
+        body=header(forest.practice?'Guardian freed':'Chapter II Complete')+'<p>The Whispering Woods · Royal seal received</p><dl>'+
+          [['Time',Math.floor(w.time/60)+'m '+Math.floor(w.time%60)+'s'],['Enemies defeated',w.kills],['Deaths',w.deaths],['Gold collected',j.earned],['Secrets discovered',j.claimed.filter(x=>['letter','chest','cache','relic'].includes(x)).length+' / 4'],['Perfect dodges',w.stats.perfect]].map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><p>Chapter III · Coming Soon</p><nav>'+b('king','Antler King Practice','retry')+b('title','Main menu','back')+'</nav>'
+      }else if(screen==='results'&&w?.chapter&&!w.chapter.practice){journey();body+=b('woods','Continue Adventure','gate',true)}
       const tabs=header('Settings')+'<div class="tabs" role="tablist" aria-label="Settings">'+
         [['settings','General'],['controls','Controls'],['mobile','Mobile'],['guide','Field Guide']].map(([id,text])=>
           '<button role="tab" aria-selected="'+(id===screen)+'" data-action="'+id+'">'+text+'</button>').join('')+'</div>'
@@ -193,6 +219,7 @@ export class Interface {
           '<p><strong>Defend</strong> · Hold '+key('block')+' to block the chop or sweep. Face the axe and tap '+key('parry')+' to parry a sweep. Sidestep the charge and press '+key('jump')+' to jump the ground wave.</p>'+
           '<p><strong>Perfect dodge</strong> · Roll with '+key('roll')+' as the blade falls. The bell grants one stronger counter. Tap attack as you rise to queue a cut.</p>'+
           '<p><strong>Wrath of the Fallen</strong> · Hits, perfect dodges and parries build charge. At 100%, press '+key('wrath')+' with 50 stamina to deal 150 damage within 5 m once per duel. Avoid hits for 1.5 seconds.</p>'+
+          '<p><strong>Whispering Woods</strong> · Rest at a fire or trade with '+key('interact')+'. At the shrine, use '+key('dash')+' to cross 5 m through foes for 30 stamina. Recharge takes 8 seconds. Parry the spear sweep, jump the wave and leave marked ground.</p>'+
           '<p><strong>Supplies</strong> · Press '+key('potion')+' to drink a potion. Lock on with '+key('lock')+'.</p>'+back
       }
       if(screen==='settings'){
@@ -213,12 +240,12 @@ export class Interface {
     if(screen==='controls')this.editor!.refresh()
     this.root.querySelector<HTMLElement>(this.editor?'[aria-selected=true]':'button,input')?.focus({preventScroll:true})
   }
-  cinema(film?:Film){
+  cinema(film?:Film|import('./woods/cinema.ts').Sequence){
     reveal('cinema',!!film);reveal('hud',!film)
     if(!film)return
     reveal('damage',false)
     label('caption',film.caption)
-    $('cinema').classList.toggle('reveal',film.kind==='armour')
+    $('cinema').classList.toggle('reveal',film.kind==='armour'||film.caption.startsWith('CHAPTER')||film.kind==='rise')
     $('black').style.opacity=String(Math.max(0,1-film.time/(film.kind==='escape'?1.4:.34)))
   }
   hud(w:World,drag:boolean,dt:number){
@@ -226,14 +253,20 @@ export class Interface {
     reveal('wrathBar',!bare)
     $('pots').parentElement!.hidden=bare
     const p=w.player,boss=w.boss
-    for (const [name,f] of [['hp',p.hp/100],['sp',p.stamina/100],['wrath',w.wrath/T.wrath.max],['bhp',boss.hp/T.boss.hp]] as const) {
+    const woods=w.chapter?.woods,king=woods?.king
+    const dash=$('spectral')
+    dash.hidden=!woods?.data.dash
+    if(woods?.data.dash)dash.textContent=(this.input.touch?.enabled?'':this.key('dash',true)+' · ')+'Spectral Dash '+(woods.dash.wait?woods.dash.wait.toFixed(1)+'s':'✦')
+    for (const [name,f] of [['hp',p.hp/p.maxHP],['sp',p.stamina/p.maxStamina],['wrath',w.wrath/T.wrath.max],['bhp',king?king.hp/king.spec.hp:boss.hp/T.boss.hp]] as const) {
       $(name).style.transform='scaleX('+f+')'
     }
     label('health',String(p.hp));label('stamina',String(Math.ceil(p.stamina)))
     label('pots',String(p.potions))
-    label('wrathValue',w.wrathImpact&&w.mode!=='escape'?'Spent':w.wrath+'%')
+    label('wrathValue',woods?.spent||w.wrathImpact&&w.mode!=='escape'?'Spent':w.wrath+'%')
     $('wrathBar').classList.toggle('full',w.wrath===T.wrath.max)
-    reveal('boss',w.fighting)
+    reveal('boss',w.fighting||!!king)
+    label('bossName',king?'The Antler King · '+['I','II','III'][woods!.guardian.phase-1]:'The Executioner')
+    $('boss').classList.toggle('antler',!!king)
     reveal('quest',!!w.chapter)
     reveal('goal',!w.chapter&&((w.mode==='practice'&&!w.nearby)||w.mode==='won'))
     const goal=w.mode==='won'?icon('gate')+'Walk to the open gate':icon('bell')+'Ring the challenge bell'
@@ -248,9 +281,9 @@ export class Interface {
       else $('prompt').innerHTML=(prompt.startsWith('to recover')?'Press ':'')+'<kbd>'+this.key('interact',true)+'</kbd> '+prompt
     }
     reveal('aimHelp',drag&&!w.locked&&w.time<12&&!w.chapter)
-    const warn=this.options.warnings && boss.state==='wind'&&w.fighting
+    const warn=this.options.warnings && (king?king.state==='wind':boss.state==='wind'&&w.fighting)
     reveal('telegraph',warn)
-    if(warn)label('telegraph',({chop:'Overhead chop',sweep:'Wide sweep',dash:'⚠  Charge',slam:'⚠  Ground slam'})[boss.attack])
+    if(warn)label('telegraph',king?woods!.guardian.label:({chop:'Overhead chop',sweep:'Wide sweep',dash:'⚠  Charge',slam:'⚠  Ground slam'})[boss.attack])
     const note=w.mode==='won'&&w.endTime<2.3?'Executioner slain':
       p.action==='wrath'?'Wrath of the Fallen':
       p.ready?(p.stamina>=T.heavy.cost?'Heavy ready':'Need stamina'):w.messageTime>0?w.message:

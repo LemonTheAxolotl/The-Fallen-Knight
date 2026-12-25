@@ -35,7 +35,7 @@ export class ChapterView {
   constructor(scene:T.Scene){this.scene=scene}
   draw(w:World,dt:number,cam:T.PerspectiveCamera,yaw:number,warnings:boolean){
     const c=w.chapter,p=w.player
-    if(c&&!this.level)this.level=new Ironhold(this.scene)
+    if(c&&!c.woods&&!this.level)this.level=new Ironhold(this.scene)
     this.level?.update(w,this.scenery)
     const active=c&&!c.bossStarted
     for(const list of this.roster.values())for(const m of list){
@@ -52,6 +52,7 @@ export class ChapterView {
     if(!active)return
     cam.updateMatrixWorld()
     for(const e of c.party){
+      if(c.woods)break
       if(distance(e,p)>this.range||(!e.hp&&e.progress===1))continue
       let list=this.roster.get(e.kind)
       if(!list){list=[];this.roster.set(e.kind,list)}

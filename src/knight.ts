@@ -8,12 +8,13 @@ import { bareStrike, unarmed } from './chapter/equipment.ts'
 
 export function neutral() {
   return {x:0,z:0, yaw:Math.PI, roll:false,jump:false,attack:false,held:false,block:false,
-    sprint:false, crouch:false, parry:false, potion:false,lock:false, interact:false, wrath:false}
+    sprint:false, crouch:false, parry:false, potion:false,lock:false, interact:false, wrath:false,dash:false}
 }
 export type Controls = ReturnType<typeof neutral>
 type Action = Strike|'kick'|'idle'|'jump'|'roll'|'block'|'parry'|'charge'|'drink'|'hurt'|'dead'|'wrath'|'wrathRecovery'
 const K=T.knight, R=T.roll
 export class Knight extends Body {
+  maxHP=100;maxStamina=100;capacity=3;bonus=0
   hp:number=K.hp; stamina:number=K.stamina; potions:number=K.potions
   action:Action='idle'; elapsed=0; duration=1; regenDelay=0; hit=0; buff=0
   rollDir=0; stoppedAt=-1; queued=false; connected=false; winded=false
@@ -51,10 +52,10 @@ export class Knight extends Body {
     p.buff=Math.max(0,p.buff-dt)
     p.elapsed+=dt
     p.regenDelay=Math.max(0,p.regenDelay-dt)
-    const casting=c.wrath && w.inCombat && w.wrath===T.wrath.max && !w.wrathImpact
+    const casting=c.wrath && w.inCombat && w.wrath===T.wrath.max && !w.wrathImpact&&!w.chapter?.woods?.spent
     const spending=c.roll||c.attack||casting||(c.sprint&&!p.winded&&(c.x!==0||c.z!==0))
     if(p.regenDelay<=0 && !['block','charge','drink','wrath'].includes(p.action) && !c.block && !spending) {
-      p.stamina=Math.min(K.stamina,p.stamina+K.regen*dt)
+      p.stamina=Math.min(p.maxStamina,p.stamina+K.regen*dt)
     }
     if(!c.sprint || p.stamina>20) p.winded=false
     const solids=w.mode==='practice' ? w.props : b.hp>0 && w.mode!=='won' ? [b] : []
@@ -127,7 +128,7 @@ export class Knight extends Body {
           if(foe){
             p.connected=true
             if(echo?.training)echo.hit(w,foe,p.action)
-            else hurtSoldier(w,foe,s.damage,p.action==='heavy'?'heavy':'light')
+            else hurtSoldier(w,foe,s.damage+p.bonus,p.action==='heavy'?'heavy':'light')
           }
         }else if(sweep(p,target,arc(last),arc(t),s.reach,T.blade.width)){
           p.connected=true
@@ -156,7 +157,7 @@ export class Knight extends Body {
     if(p.action==='drink' || p.action==='hurt'||p.action==='parry'||p.action==='wrathRecovery') {
       if(p.progress>=1) {
         if(p.action==='drink' && p.hp>0){
-          p.hp=Math.min(K.hp,p.hp+K.heal); w.emit('healed',p)
+          p.hp=Math.min(p.maxHP,p.hp+K.heal); w.emit('healed',p)
         }
         p.set('idle')
       }
@@ -186,7 +187,7 @@ export class Knight extends Body {
       }else{p.set('parry',K.miss);w.emit('raise',p)}
       return
     }
-    if(c.potion && p.potions>0 && p.hp<K.hp){
+    if(c.potion && p.potions>0 && p.hp<p.maxHP){
       p.potions--; p.set('drink',K.drink); w.emit('drink',p); return
     }
     if(c.attack && !c.block){

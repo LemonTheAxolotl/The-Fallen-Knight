@@ -1,6 +1,27 @@
-# The Fallen Knight · v0.2 configuration
+# The Fallen Knight · v0.3 configuration
 
 Open **Play The Fallen Knight.html** to play the current export. Edit the TypeScript files below to change the game. Run `pnpm run dev --port 5186` for live development, then `pnpm run check`, `pnpm test` and `pnpm run build` to replace the offline file and dist. See README.md for setup. The backup before the prisoner overhaul is checkpoints/before-prisoner-escape.zip.
+
+## Chapter II
+
+The pre-development source and export backup is `checkpoints/before-whispering-woods.zip`. Extract it into a separate folder to inspect the previous version. All chapter-specific modules below are in `src/woods/`. Positions use metres, with road distance D equal to negative world Z.
+
+| Module | Settings and responsibilities |
+| --- | --- |
+| `layout.ts` | Change `sites` for checkpoint spawns, `objects` for interactions and `gates` for thorn barriers. `span`, `trail`, `lane` and `elevation` shape the road and fork. `terrain`, `pillars`, `tents`, `huts`, `bridges` and `trees` define collision. |
+| `grove.ts` | Deterministic scenery, tree meshes, ruins, water, props, light shafts and instanced 24 m sections. Change the range in `Grove.update` for distance and detail. |
+| `encounters.ts` | Each spawn lists encounter, species, X and D. The encounter plus D is its persistent reward ID. Keep this pair unique and stable for existing saves. |
+| `enemies.ts` | Each `spec` takes name, HP, damage, speed, reach, wind-up, recovery, gold, radius and visual scale. Adjust detection, shield drain and active time in the shared defaults. |
+| `ai.ts` | Pursuit, attacking limit, pack command, circling, lunge speed, bandit evade, teleport and Treant attacks. Arrow physics use `src/chapter/combat.ts` and `src/chapter/enemies.ts`. |
+| `boss.ts` | Each move lists warning, wind-up, active duration, recovery and damage. `patterns` sets attack order. Phase changes occur at 840 and 360 HP. Summon cooldown is 32 seconds. Edit ranges, chains and wave speed in `Guardian`. |
+| `forest.ts` | Barrier conditions, interaction distance, letter and survivor text, checkpoint healing, chest gold (65), den gold (130), cave gold (100), encounter rewards and sanctuary entry. |
+| `objectives.ts` | Location titles, compass targets, prompts and objective conditions. When moving a location, update these ranges and the matching trigger in `forest.ts`. |
+| `merchant.ts`, `upgrades.ts` | Edit the goods rows for key, label, price, purchase cap and displayed gain. Keep the gains in sync with `applyUpgrades` and the immediate health/stamina grants in `buy`. A potion costs 20. Sword +5 costs 100 (four ranks), health +15 costs 120 (four), stamina +15 costs 100 (three) and flask +1 costs 200 (two). Heartwood adds 20 HP once. |
+| `abilities.ts` | `dash` sets 5 m travel, 30 stamina, 8 s cooldown and 0.25 s transit. The shrine check uses the starting position. Change the default V in `src/bindings.ts`, the touch icon and position in `src/touchArt.ts`. Legacy default drag moves to B or another free key. A customized V on another action stays assigned. |
+| `saves.ts` | `fallen-woods-v1` stores rest, currency, ranks, ability, unique defeated and looted IDs, statistics, seal and practice unlock. Imports completed Ironhold v2/v3 via `src/chapter/checkpoints.ts`. Practice skips persistence. Replay starts a fresh encounter list and keeps gold, upgrades, Heartwood, the seal and dash. |
+| `cinema.ts`, `view.ts`, `models.ts` | Sequence lengths, dialogue, camera shots, Golden Echo, dash trail, effects, warnings, rig pooling and animations. `src/interface.ts` contains chapter selection, shop, results and HUD labels. |
+
+Run `node --experimental-strip-types --test tests/woods.test.ts` for focused checks. The two traversal tests use normal movement and resolve nearby enemies directly. The guardian combat test drives the real controls with an upgraded character. Run the full suite and rebuild both HTML exports after tuning.
 
 ## Chapter I
 

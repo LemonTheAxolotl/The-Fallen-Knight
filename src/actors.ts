@@ -103,6 +103,8 @@ export class Actor {
   private spine=node(this.body)
   private pelvis=node(this.body)
   private head=node(this.spine,.739)
+  get helmetMount(){return this.head}
+  get chestMount(){return this.spine}
   private weapon=node(this.body)
   readonly hilt=node(this.weapon)
   readonly tip:THREE.Group

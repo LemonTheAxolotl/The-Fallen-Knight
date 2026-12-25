@@ -1,6 +1,7 @@
 import { distance, type Point } from '../motion.ts'
 import type { World } from '../world.ts'
 import { lessons } from './echoConfig.ts'
+import {forestObjective} from '../woods/objectives.ts'
 import { at, room, sites, type Area } from './layout.ts'
 
 const tasks=['Escape your cell.','Avoid the prison guards.','Find the armoury key.','Reach the armoury.',
@@ -19,6 +20,7 @@ export function progress(w:World){
   return z>room('cell').north?0:z>room('corridor').north?1:2
 }
 export function objective(w:World){
+  if(w.chapter?.woods)return forestObjective(w)
   const c=w.chapter!,p=w.player,r=at(p.z),step=progress(w)
   const gate=(id:Area)=>({x:room(id).gate,z:room(id).north})
   const foe=c.remaining.filter(e=>e.home===r).sort((a,b)=>distance(a,p)-distance(b,p))[0]

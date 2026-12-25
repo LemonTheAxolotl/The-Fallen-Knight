@@ -137,6 +137,7 @@ export class Input {
     c.x=axis('right','left');c.z=axis('forward','backward');c.yaw=camera.yaw
     if(!c.x&&!c.z&&this.touch){c.x=this.touch.axis.x;c.z=this.touch.axis.z}
     c.lock=fresh('lock');c.interact=fresh('interact')
+    c.dash=fresh('dash')
     c.roll=fresh('roll');c.jump=fresh('jump')
     // A roll tap and a stick release may arrive between the same two ticks.
     const aim=this.touch?.rollDirection

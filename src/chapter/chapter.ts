@@ -17,6 +17,7 @@ import type { Tutorial } from './tutorial.ts'
 import { barrels } from './echoConfig.ts'
 
 export class Chapter {
+  woods?:import('../woods/forest.ts').Forest
   echo?:Tutorial
   equipped=false;club=false;completed=0
   crouching=false;running=false
@@ -53,6 +54,7 @@ export class Chapter {
     return !this.practice&&saveCheckpoint(this.checkpoint)
   }
   syncStats(w:World){
+    if(this.woods){this.woods.save(w);return}
     if(!this.checkpoint||this.practice)return
     this.checkpoint={...this.checkpoint,playtime:w.time,kills:w.kills,deaths:w.deaths,perfect:w.stats.perfect}
     saveCheckpoint(this.checkpoint)
@@ -99,6 +101,7 @@ export class Chapter {
     }
   }
   interact(w:World){
+    if(this.woods){this.woods.interact(w);return}
     const p=w.player,id=this.nearby(w)
     if(id==='key'||id==='club'){
       this[id]=true
@@ -118,6 +121,7 @@ export class Chapter {
     }
   }
   update(w:World,dt:number){
+    if(this.woods){this.woods.update(w,dt);return}
     if(w.mode==='escape'){
       this.refresh(w)
       if(!this.echo?.training&&!this.echo?.detected)updateParty(w,dt)
@@ -148,7 +152,7 @@ export class Chapter {
     if(w.mode==='won'&&w.player.z<sites.finish){
       w.mode='results'
       if(this.checkpoint&&!this.practice){
-        this.checkpoint={...this.checkpoint,completed:10,complete:true,playtime:w.time,kills:w.kills,deaths:w.deaths,perfect:w.stats.perfect}
+        this.checkpoint={...this.checkpoint,gold:this.gold,charge:w.wrath,completed:10,complete:true,playtime:w.time,kills:w.kills,deaths:w.deaths,perfect:w.stats.perfect}
         saveCheckpoint(this.checkpoint)
       }
     }

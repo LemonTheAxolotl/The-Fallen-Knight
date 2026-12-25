@@ -46,7 +46,7 @@ function setup(t:TestContext){
     }
     assert.deepEqual(result,expected,id+' on '+code)
     if(id==='attack')expected.attack=false
-    else if(['jump','lock','interact','potion','parry','roll','crouch','wrath'].includes(id))Object.assign(expected,neutral())
+    else if(['jump','lock','interact','potion','parry','roll','crouch','wrath','dash'].includes(id))Object.assign(expected,neutral())
     assert.deepEqual(again,expected,'held '+id)
     emit(code,false)
     if(id==='drag')emit('Mouse0',false)

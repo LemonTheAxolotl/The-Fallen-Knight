@@ -1,4 +1,5 @@
 import { clamp, type Point } from '../motion.ts'
+import { elevation } from '../woods/layout.ts'
 
 // South to north along decreasing Z. Gate coordinates belong to the outgoing room.
 export type Area='cell'|'corridor'|'storage'|'armoury'|'gallery'|'yard'|'ascent'|'tower'|'descent'|'camp'|'court'|'forest'
@@ -29,6 +30,7 @@ export const sites={
   engage:8.5, finish:-18.5, interact:2.15, gateTime:.72, steps:16
 }
 export function ground(z:number){
+  if(z<-30)return elevation(-z)
   let y=0
   for(const r of rooms)if(r.rise)y+=r.rise*clamp((r.south-z)/(r.south-r.north))
   return y

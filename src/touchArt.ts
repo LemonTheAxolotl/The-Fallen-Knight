@@ -3,6 +3,7 @@ import type { MobileOptions } from './mobileSettings.ts'
 
 // Original line emblems, drawn on a 32-unit shield.
 export const symbols={
+  dash:['Spectral Dash','M2 8H11L18 16 11 24H2L10 16ZM16 6 29 16 16 26 23 16Z'],
   attack:['Strike · hold for heavy','M6 26 23 5 29 3 28 10 8 28Z M8 15 18 25M3 26 6 29M14 20 25 8'],
   block:['Block','M16 3Q22 7 28 7V13Q28 23 16 29Q4 23 4 13V7Q10 7 16 3ZM16 8V24M9 13H23'],
   roll:['Dodge roll','M6 13A11 11 0 1 1 6 23M2 8 6 14 12 10M13 18A4 4 0 1 1 19 21L12 22M2 18H9'],
@@ -29,6 +30,7 @@ export function emblem(id:Button){
 // layout, including saved offsets, without reversing the emblems.
 export function placement(id:Button,u:number,w:number,h:number){
   const points:Record<Button,[number,number,number]>={
+    dash:[-4.46,2.4,.96],
     stick:[1.64,1.65,2.34],sprint:[.78,3.51,.97],crouch:[2.05,3.54,.95],
     potion:[3.42,2.55,.94],wrath:[3.69,1.13,1.08],
     attack:[-1.58,1.81,1.35],block:[-3.13,1.96,1.07],jump:[-.64,.62,.99],

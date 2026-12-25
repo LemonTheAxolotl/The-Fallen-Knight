@@ -279,7 +279,7 @@ export class Ironhold {
   }
   update(w:World,range=42){
     const c=w.chapter,p=w.player
-    this.root.visible=!!c&&!c.bossStarted
+    this.root.visible=!!c&&!c.woods&&!c.bossStarted
     if(!c||!this.root.visible)return
     const time=c.film?.time??w.time
     this.flame.uniforms.time.value=time
