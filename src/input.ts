@@ -32,6 +32,7 @@ export class Input {
   private sprintSuppressed=false
   private capture?:Capture
   active=false
+  resting=false
   canvas:HTMLCanvasElement
   settings:Options
   constructor(canvas:HTMLCanvasElement,settings:Options,pause:()=>void,rotate:(x:number,y:number)=>void){
@@ -53,7 +54,7 @@ export class Input {
       if(!this.active)return
       if(code==='Escape'){consume(e);pause();return}
       if((e.altKey&&!bound('Alt'))||(e.ctrlKey&&!bound('Control'))||(e.metaKey&&!bound('Meta')))return
-      if(!bound(code))return
+      if(!bound(code)&&!(this.resting&&code==='Space'))return
       e.preventDefault()
       if(!e.repeat)press(code)
     },true)
@@ -133,12 +134,12 @@ export class Input {
     if(!this.active)return c
     const fresh=(id:Action)=>this.down(id,this.pressed)
     const axis=(a:Action,b:Action)=>Number(this.down(a))-Number(this.down(b))
-    camera.orbit(axis('lookRight','lookLeft')*850*dt,axis('lookDown','lookUp')*560*dt,1,locked)
+    if(!this.resting)camera.orbit(axis('lookRight','lookLeft')*850*dt,axis('lookDown','lookUp')*560*dt,1,locked)
     c.x=axis('right','left');c.z=axis('forward','backward');c.yaw=camera.yaw
     if(!c.x&&!c.z&&this.touch){c.x=this.touch.axis.x;c.z=this.touch.axis.z}
     c.lock=fresh('lock');c.interact=fresh('interact')
     c.dash=fresh('dash')
-    c.roll=fresh('roll');c.jump=fresh('jump')
+    c.roll=fresh('roll');c.jump=fresh('jump')||(this.resting&&this.pressed.has('Space'))
     // A roll tap and a stick release may arrive between the same two ticks.
     const aim=this.touch?.rollDirection
     if(c.roll&&this.touch?.pressed.has('roll')&&aim&&(aim.x||aim.z)){

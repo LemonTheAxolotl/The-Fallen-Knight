@@ -218,7 +218,7 @@ export class TouchControls {
   }
   draw(w:World){
     if(this.editing||!this.enabled)return
-    const c=w.chapter,p=w.player,bare=c?.equipped===false,film=!!(c?.film||c?.woods?.film)
+    const c=w.chapter,p=w.player,bare=c?.equipped===false,film=!!(c?.film||c?.woods?.film||c?.rest)
     const echo=c?.echo,id=echo?.id
     const buttons=this.buttons
     for(const k of ids){

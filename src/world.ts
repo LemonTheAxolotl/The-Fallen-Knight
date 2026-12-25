@@ -94,7 +94,7 @@ export class World {
   }
   // Call only after contact. One token travels with each swing or wave.
   incoming(token:{spent:boolean}, kind:Attack,foe?:Soldier,bearing?:number){
-    if(token.spent || (foe?this.mode!=='escape':this.mode!=='duel')) return
+    if(this.chapter?.rest||token.spent || (foe?this.mode!=='escape':this.mode!=='duel')) return
     token.spent=true
     if(this.chapter?.woods?.dash.time)return
     const p=this.player, b=this.boss, k=T.knight, r=T.roll
@@ -148,6 +148,7 @@ export class World {
   step(c:Controls,dt:number=T.step){
     const p=this.player,b=this.boss
     const woods=this.chapter?.woods
+    if(this.chapter?.rest){this.chapter.rest.advance(this,dt,c.jump);return}
     if(woods?.film){woods.advance(this,dt,c.jump);return}
     if(woods?.shop)return
     if(this.chapter?.film){this.chapter.film.advance(this,dt,c.jump);return}
@@ -165,8 +166,9 @@ export class World {
     if(this.mode==='escape'&&this.chapter){
       if(this.chapter.echo)c=this.chapter.echo.before(this,c,dt)
       if(c.lock)this.chapter.lock(this)
+      if(this.chapter.lastFire&&(distance(p,this.chapter.lastFire)>2.65||p.hp<p.maxHP||p.potions<p.capacity))this.chapter.lastFire=undefined
       if(c.interact&&p.action==='idle')this.chapter.interact(this)
-      if(this.chapter.film||woods?.shop)return
+      if(this.chapter.rest||this.chapter.film||woods?.shop)return
       if(this.wrathImpact&&this.time-this.wrathImpact.time>=1.65)this.wrathImpact=undefined
     }
     const px=p.x,pz=p.z,bx=b.x,bz=b.z

@@ -28,6 +28,31 @@ function heights(root:Object3D) {
   return { low,high }
 }
 
+test('campfire grips release and reconnect while both weapons stay grounded',()=>{
+  const a=new Actor(false),tip=new Vector3(),shield=new Vector3()
+  for(let i=0;i<=210;i++){
+    const time=i/30
+    a.pose({...idle,time,restTime:time,dt:1/30})
+    a.root.updateMatrixWorld(true)
+    assert.ok(heights(a['body']).low>=-.001,'ground clearance at '+time)
+    if(i===90){
+      a.tip.getWorldPosition(tip);a['gear'].getWorldPosition(shield)
+      assert.ok(Math.abs(tip.y)<.002&&heights(a['gear']).low<.01)
+    }
+    if(i>=90&&i<=150){
+      assert.ok(a.tip.getWorldPosition(new Vector3()).distanceTo(tip)<1e-6)
+      assert.ok(a['gear'].getWorldPosition(new Vector3()).distanceTo(shield)<1e-6)
+    }
+    for(const limb of a['limbs']){
+      const item=limb.dir>0?a['gear']:a['weapon']
+      assert.ok(item.visible)
+      const gap=limb.hand.position.distanceTo(item.position)
+      if(time<1.54||time>=5.77)assert.ok(gap<.001)
+      if(time>3.2&&time<5)assert.ok(gap>.35)
+    }
+  }
+})
+
 test('armoured jump loads, guards the chest, catches the landing and remains actionable',()=>{
   const actor=new Actor(false),w=new World(),p=w.player
   const front=actor['limbs'].find(l=>l.dir>0)!,rear=actor['limbs'].find(l=>l.dir<0)!

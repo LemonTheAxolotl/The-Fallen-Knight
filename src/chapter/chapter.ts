@@ -1,5 +1,5 @@
 import { distance, type Body, type Point } from '../motion.ts'
-import { T } from '../tuning.ts'
+import { startRest, type Rest } from './rest.ts'
 import type { World } from '../world.ts'
 import { updateParty } from './ai.ts'
 import { blocks, rooms, sites, type Area } from './layout.ts'
@@ -22,6 +22,8 @@ export class Chapter {
   equipped=false;club=false;completed=0
   crouching=false;running=false
   film?:Film
+  rest?:Rest
+  lastFire?:Point
   gold=0;key=false;rested=false
   party:Soldier[]=[]
   drops:Point[]=[]
@@ -113,11 +115,7 @@ export class Chapter {
       w.events=[];w.locked=false;this.target=undefined
       p.vx=p.vz=0
     }else if(id==='fire'){
-      this.rested=true
-      p.hp=T.knight.hp;p.stamina=T.knight.stamina;p.potions=T.knight.maxPotions
-      this.completed=8
-      const saved=this.save(w,'rest')
-      w.emit('healed',p);w.notice(saved?'Checkpoint saved  ·  Restored':'Restored  ·  Session checkpoint',2)
+      startRest(w,sites.fire,'rest')
     }
   }
   update(w:World,dt:number){

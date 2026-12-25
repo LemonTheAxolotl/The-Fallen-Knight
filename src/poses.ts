@@ -2,6 +2,7 @@ import { T } from './tuning.ts'
 import { clamp, smooth } from './motion.ts'
 
 export interface Pose {
+  restTime?:number
   time:number; dt:number
   action:string; t:number
   moveX:number; moveZ:number; rollYaw:number

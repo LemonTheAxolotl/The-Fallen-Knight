@@ -113,7 +113,7 @@ export class Mantle {
     cloth.receiveShadow=cloth.castShadow=true
     body.add(cloth)
   }
-  move(time:number,dt:number,speed:number,tuck:number,yaw:number,spine:THREE.Group,dead:boolean) {
+  move(time:number,dt:number,speed:number,tuck:number,yaw:number,spine:THREE.Group,dead:boolean,seated=0) {
     if(this.time<0||time<this.time){
       this.turn=this.drag=this.speed=this.gust=0
       this.yaw=yaw
@@ -154,7 +154,10 @@ export class Mantle {
           this.point.x*=1-.16*tuck
         }
         const gap=y+this.point.dot(this.vertical)
-        if(gap<.024)this.point.addScaledVector(this.vertical,.024-gap)
+        if(gap<.024){
+          this.point.addScaledVector(this.vertical,.024-gap)
+          this.point.z-=seated*(.024-gap)*.92
+        }
         this.positions.setXYZ(knot(i,j),this.point.x,this.point.y,this.point.z)
       }
     }

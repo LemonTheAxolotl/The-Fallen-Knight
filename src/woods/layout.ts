@@ -57,8 +57,15 @@ for(let i=1;i<12;i++){
   terrain.push(block(10*Math.sin(a),402-10*Math.cos(a),2,2,'pillar'))
 }
 export const gates=[{d:113,id:'road'},{d:307,id:'route'},{d:379,id:'village'},{d:415,id:'dash'},{d:504,id:'treant'}]
-export const objects=[
-  ['fire',-1.5,124],['merchant',4,124],['letter',-4,121],['chest',-5,128],
-  ['cache',19,257],['fire',1.5,329],['merchant',-4,332],['survivor',4,335],
-  ['relic',34,350],['shrine',-1.6,402],['fire',1.5,515]
+const items=[
+  ['merchant',4,124],['letter',-4,121],['chest',-5,128],
+  ['cache',19,257],['merchant',-4,332],['survivor',4,335],
+  ['relic',34,350],['shrine',-1.6,402]
 ].map(([kind,x,d])=>({kind:String(kind),...spot(Number(x),Number(d))}))
+const campfires=[
+  {kind:'fire',checkpoint:'camp',...spot(-1.5,124)},
+  {kind:'fire',checkpoint:'village',...spot(1.5,329)},
+  {kind:'fire',checkpoint:'last',...spot(1.5,515)}
+] as const
+export const objects=[...items,...campfires]
+for(const fire of campfires)terrain.push(block(fire.x,-fire.z,1.1,1.1,'fire'))

@@ -9,6 +9,7 @@ import * as guard from './guard.ts'
 import * as bare from './chapter/prisoner.ts'
 import { harness } from './finishes.ts'
 import { Mantle } from './mantle.ts'
+import { RestPose } from './chapter/restPose.ts'
 import { clamp, smooth, wrap } from './motion.ts'
 import { blendStance, ease, grip, guardPose, knightWalk, mix, settleTime, wardenPose, windowed, type Pose, type Stance } from './poses.ts'
 export type { Pose } from './poses.ts'
@@ -342,6 +343,7 @@ export class Actor {
           .22+k*(salute?.1:.26+.15*Math.sin(time*10)),.03,1.94*(1-k)+.06,1)
       }
     }
+    const byFire=p.restTime===undefined?undefined:new RestPose(p.restTime,s)
     this.stance=s
 
     const rest=1-kneel, tuck=s.tuck
@@ -401,6 +403,7 @@ export class Actor {
     this.shieldLag+=(l.yaw-this.shieldLag)*response
     this.shieldPitch+=(l.pitch-this.shieldPitch)*response
     this.gear.rotation.set(this.shieldPitch,this.shieldLag,l.twist,'YXZ')
+    byFire?.place(this.body.position,this.weapon,this.gear)
     const bottle=action==='drink'&&t<.938
     if(this.flask)this.flask.visible=bottle
     if(this.sword)this.sword.visible=!bottle
@@ -469,6 +472,7 @@ export class Actor {
         const held=front?this.gear:this.weapon
         hand.position.copy(held.position)
         hand.quaternion.copy(held.quaternion)
+        byFire?.hands(hand,dir)
         if(front && s.offhand>0){
           const grip=vec(0,-.114,0).applyQuaternion(this.weapon.quaternion).add(this.weapon.position)
           hand.position.lerp(grip,s.offhand)
@@ -563,7 +567,8 @@ export class Actor {
         foot.position.lerp(vec(-.104,-.332+.295*extension,.25+.618*extension),knee)
         foot.rotation.x=-.45*knee
       }
-      const sitting=p.costume?.scene==='escape'?1-ease(11.66,13.15,p.costume.time):0
+      byFire?.feet(foot,this.body.position,dir)
+      const sitting=p.costume?.scene==='escape'?1-ease(11.66,13.15,p.costume.time):byFire?.sit??0
       leg.reach(hip,foot.position,vec(dir*(.119+.532*tuck),-.159+1.2*sitting,1))
       if(jumping&&s.jump>0)leg.fold(hip,foot,dir,s.jump)
       if(dead){
@@ -583,7 +588,7 @@ export class Actor {
       }
     }
     const trail=jumping?windowed(.03,.229,.78,1.13,t)*(.79+.19*clamp(velocity/T.knight.walk)):0
-    this.cloth?.move(time,dt,Math.max(speed,trail),tuck,this.root.rotation.y,this.spine,dead)
+    this.cloth?.move(time,dt,Math.max(speed,trail),tuck,this.root.rotation.y,this.spine,dead,byFire?.sit)
     this.cape?.update(time,dt,speed,this.root.rotation.y,this.body,this.spine,fall)
     const ground=(.017+this.elevation-this.root.position.y)/scale
     this.shadow.position.set(this.body.position.x-.153*fall,ground,this.body.position.z)

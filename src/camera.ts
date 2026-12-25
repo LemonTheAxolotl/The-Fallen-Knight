@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { T } from './tuning.ts'
 import { ground } from './chapter/layout.ts'
+import { orbitFire } from './chapter/restView.ts'
 import { clear } from './chapter/geometry.ts'
 import type { World } from './world.ts'
 import { angle, clamp, distance, forward, turn, wrap } from './motion.ts'
@@ -16,6 +17,7 @@ export class FollowCamera {
   private targetPitch=exploration.pitch
   private pull=exploration.pull
   private shoulder=0
+  private restSide=0
   private gateLook=true
   private shake=0
   private x=0
@@ -100,6 +102,11 @@ export class FollowCamera {
     this.view.lookAt(this.x+center.x*targetDistance+shake*Math.sin(101*w.time),
       h+(locked?0:Math.min(.35,p.y*.33)), this.z+center.z*targetDistance)
     this.view.fov=exploration.fov+11*lockMix+close*16+clamp(1.38-this.view.aspect)*11
+    if(w.chapter?.rest){
+      const r=w.chapter.rest
+      if(!this.restSide)this.restSide=wrap(angle(r.seat,this.view.position)-r.face)<0?-1:1
+      orbitFire(this.view,r,this.restSide)
+    }else this.restSide=0
     this.view.updateProjectionMatrix()
   }
 }

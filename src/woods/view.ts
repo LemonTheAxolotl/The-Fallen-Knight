@@ -175,7 +175,7 @@ export class ForestView{
     const grove=this.grove!,t=f.film?.time??w.time,low=quality==='low',d=-p.z
     for(const m of this.outside.keys())m.visible=false
     if(f.film)direct(f,t,cam,player)
-    grove.update(f,d,t,low)
+    grove.update(f,d,t+(c.rest?.time??0),low,!!c.rest)
     const heal=f.film?.kind==='seal'?smooth((t-2)/7):0,rot=smooth((d-399)/66)*(1-heal)
     this.fog.color.set(0x7795a1).lerp(color(0x614b79),rot).lerp(color(0xf8c990),heal)
     this.fog.density=.035+.009*rot-.018*heal

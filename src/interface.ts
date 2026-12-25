@@ -249,8 +249,11 @@ export class Interface {
     if(screen==='controls')this.editor!.refresh()
     this.root.querySelector<HTMLElement>(this.editor?'[aria-selected=true]':'button,input')?.focus({preventScroll:true})
   }
-  cinema(film?:Film|import('./woods/cinema.ts').Sequence){
-    reveal('cinema',!!film);reveal('hud',!film)
+  cinema(film?:Film|import('./woods/cinema.ts').Sequence,resting=false){
+    reveal('cinema',!!film||resting);reveal('hud',!film)
+    $('hud').classList.toggle('resting',resting)
+    $('cinema').classList.toggle('resting',resting)
+    if(resting){label('caption','');$('black').style.opacity='0';return}
     if(!film)return
     reveal('damage',false)
     label('caption',film.caption)

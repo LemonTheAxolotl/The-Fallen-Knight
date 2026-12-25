@@ -175,6 +175,19 @@ export class Sound {
     if (!this.input || !this.volume) return
     const pitch = 0.93 + Math.random() * 0.14
     switch (cue) {
+      case 'restFire':
+        this.noiseBand(204,.11,.93,0,129,.21,.7)
+        this.noiseBand(614,.038,1.38,0,378,.48,.8)
+        for(let i=0;i<3;i++)this.noiseBand(1700+Math.random()*2400,.027+Math.random()*.048,.043+Math.random()*.048,(i+Math.random())*.11,460,.002)
+        break
+      case 'plantSword':
+        this.thump(.17);this.metal(764,.083,0,.67)
+        this.noiseBand(2500,.14,.26,.012,350)
+        break
+      case 'restArmour':
+        this.noiseBand(1150,.1,.34,0,340,.04)
+        this.metal(624*pitch,.031,.06,.23);this.metal(981*pitch,.02,.13,.21)
+        break
       case 'fist':
         this.noiseBand(930,.21,.24,.04,230,.05)
         break

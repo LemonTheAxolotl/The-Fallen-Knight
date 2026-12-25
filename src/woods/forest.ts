@@ -1,6 +1,7 @@
 import type {World} from '../world.ts'
 import {distance} from '../motion.ts'
 import {clear} from '../chapter/geometry.ts'
+import {startRest} from '../chapter/rest.ts'
 import {type Journey,saveJourney} from './saves.ts'
 import {populate} from './encounters.ts'
 import {applyUpgrades} from './upgrades.ts'
@@ -45,7 +46,8 @@ export class Forest {
   }
   near(w:World){
     if(this.king||this.dash.time)return
-    return objects.filter(o=>distance(o,w.player)<2.65&&clear(w.player,o,w.chapter!.walls)&&
+    const c=w.chapter!
+    return objects.filter(o=>o!==c.lastFire&&distance(o,w.player)<2.65&&clear(w.player,o,o.kind==='fire'?c.walls.filter(b=>b.kind!=='fire'):c.walls)&&
       (!this.data.claimed.includes(o.kind)||['merchant','fire','survivor','letter'].includes(o.kind))&&!(o.kind==='shrine'&&this.data.dash))
       .sort((a,b)=>distance(a,w.player)-distance(b,w.player))[0]
   }
@@ -57,8 +59,8 @@ export class Forest {
     if(k==='merchant'||k==='fire'){
       if(c.remaining.some(e=>distance(e,p)<9&&clear(e,p,c.walls))){w.notice('Enemies nearby');return}
       if(k==='merchant'){this.shop=true;return}
-      j.rest=q.z===-124?'camp':q.z===-329?'village':'last'
-      p.hp=p.maxHP;p.stamina=p.maxStamina;p.potions=p.capacity;w.emit('healed',p);w.notice('Checkpoint · Restored',2)
+      if('checkpoint' in q)startRest(w,q,q.checkpoint)
+      return
     }else{
       if(!j.claimed.includes(k))j.claimed.push(k)
       if(k==='letter')w.notice('“My patrol vanished. Seek the water’s veil.”  — Sir Edric',6)

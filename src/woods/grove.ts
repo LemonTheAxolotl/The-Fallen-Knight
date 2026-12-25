@@ -277,6 +277,7 @@ export class Grove{
   chunks=new Map<number,ReturnType<typeof chunk>>()
   barriers=new Map<number,T.Group>()
   things=new Map<typeof objects[number],T.Group>()
+  private fireMarkers:T.Object3D[]=[]
   halo=radialMap()
   water=new T.Group()
   columns=new T.Group()
@@ -355,11 +356,14 @@ export class Grove{
         if(k==='letter')b.box(0,.73,0,.58,.013,.44,color(0xffe4bc),0,.28)
         else b.box(0,.42,.44,.15,.21,.05,gold)
       }
-      g.stamp(new T.OctahedronGeometry(),v(0,k==='survivor'||k==='merchant'?2.37:1.27,0),v(.087,.166,.087),color(0xffda67))
+      const marker=k==='fire'?new Batch():g
+      marker.stamp(new T.OctahedronGeometry(),v(0,k==='survivor'||k==='merchant'?2.37:1.27,0),v(.087,.166,.087),color(0xffda67))
+      if(marker!==g)this.fireMarkers.push(marker.finish(group,glow))
       b.finish(group,solid,true);g.finish(group,glow)
     }
   }
-  update(f:Forest,d:number,t:number,low:boolean){
+  update(f:Forest,d:number,t:number,low:boolean,resting=false){
+    for(const marker of this.fireMarkers)marker.visible=!resting
     wind.value=t
     this.peaks.position.z=-d
     this.rays.position.set(.55*Math.sin(.4*t),y(d),-Math.round(d/22)*22)

@@ -28,6 +28,41 @@ function run(w:World,t:number,control:Partial<Controls>={}){
   for(let i=0;i<Math.round(t/T.step);i++)w.step(input)
 }
 
+test('combat prevents resting, and skipping commits exactly one checkpoint',()=>{
+  const w=fresh(true),c=w.chapter!,p=w.player
+  Object.assign(p,sites.rest,{hp:22,potions:1,stamina:8})
+  c.gold=123;c.key=true;w.wrath=64
+  const guard=c.party[0]
+  guard.set('wind')
+  c.interact(w)
+  assert.equal(c.rest,undefined)
+  guard.set('active')
+  c.interact(w)
+  assert.equal(c.rest,undefined)
+  guard.set('patrol')
+  fire(w,guard)
+  c.interact(w)
+  assert.equal(c.rest,undefined)
+  c.arrows=[]
+  const press={...neutral(),interact:true}
+  w.step(press)
+  const session=c.rest
+  assert.ok(session)
+  w.incoming({spent:false},'sweep',guard)
+  assert.equal(p.hp,22)
+  run(w,1,press)
+  assert.equal(c.rest,session);assert.equal(c.checkpoint?.stage,'cell')
+  w.step({...neutral(),jump:true})
+  assert.deepEqual([p.hp,p.stamina,p.potions,p.action],[100,100,3,'idle'])
+  const saved=c.checkpoint
+  assert.ok(saved)
+  run(w,.25,press)
+  assert.equal(c.checkpoint,saved)
+  assert.equal(w.events.filter(e=>e.name==='healed').length,1)
+  w.campaign(saved)
+  assert.deepEqual([w.player.z,w.chapter!.gold,w.wrath,w.chapter!.equipped],[sites.rest.z,123,64,true])
+})
+
 test('the escape starts safe with nine enemies, six guards, two archers and one heavy',()=>{
   const w=fresh(),c=w.chapter!
   assert.equal(w.player.z,sites.start.z)
@@ -208,9 +243,18 @@ test('key, clear and rest requirements, checkpoint rollback, charge carry and th
   run(w,1)
   assert.equal(c.gates.armoury,1)
   assert.equal(c.gates.camp,undefined)
-  Object.assign(p,sites.rest,{hp:19,potions:0})
+  Object.assign(p,sites.rest,{hp:19,potions:0,stamina:12})
   w.wrath=73
   w.step({...neutral(),interact:true})
+  assert.equal(p.hp,19);assert.equal(c.rested,false)
+  run(w,3)
+  const {x,z}=p
+  for(let i=0;i<120;i++)w.step({...neutral(),interact:true,attack:true,roll:true,z:1})
+  assert.deepEqual([p.x,p.z,p.action],[x,z,'idle'])
+  assert.ok(p.hp>19&&p.hp<100&&p.stamina>12&&p.stamina<100)
+  assert.equal(c.rested,false);assert.equal(p.potions,0)
+  run(w,3)
+  assert.equal(c.rested,true);assert.equal(p.stamina,100);assert.equal(w.message,'Rest Restored')
   assert.equal(p.hp,100);assert.equal(p.potions,3)
   assert.ok(c.checkpoint)
   w.campaign(JSON.parse(JSON.stringify(c.checkpoint)))

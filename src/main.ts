@@ -15,6 +15,7 @@ import { direct } from './chapter/direction.ts'
 import { ground } from './chapter/layout.ts'
 import { clearCheckpoint, loadCheckpoint } from './chapter/checkpoints.ts'
 import { ChapterView } from './chapter/view.ts'
+import { RestView } from './chapter/restView.ts'
 import { ForestView } from './woods/view.ts'
 import { Forest } from './woods/forest.ts'
 import { journey,replay } from './woods/saves.ts'
@@ -43,6 +44,7 @@ function run(renderer:THREE.WebGLRenderer){
   const arena=new Arena(scene,quality==='low')
   const grove=new ForestView(scene)
   const chapter=new ChapterView(scene)
+  const hearth=new RestView(scene)
   const echo=new EchoView(scene,arena)
   const mist=new Mist(scene)
   const player=new Actor(false), enemy=new Actor(true)
@@ -58,8 +60,8 @@ function run(renderer:THREE.WebGLRenderer){
   let sprinting=false
   const reticle=document.getElementById('reticle')!
   const lockPoint=new THREE.Vector3()
-  const input=new Input(canvas,settings,pause,(x,y)=>camera.orbit(x,y,settings.sensitivity,w.locked))
-  const touch=new TouchControls(input,(x,y)=>camera.orbit(x,y,1,w.locked),pause,()=>{
+  const input=new Input(canvas,settings,pause,(x,y)=>{if(!w.chapter?.rest)camera.orbit(x,y,settings.sensitivity,w.locked)})
+  const touch=new TouchControls(input,(x,y)=>{if(!w.chapter?.rest)camera.orbit(x,y,1,w.locked)},pause,()=>{
     if(w.player.action==='charge')w.player.set('idle')
   },()=>ui.save())
   const ui=new Interface(input,choose,configure)
@@ -94,13 +96,14 @@ function run(renderer:THREE.WebGLRenderer){
   canvas.addEventListener('webglcontextlost',()=>{pause();unavailable()})
   function pause(){
     if(ui.screen!=='play')return
-    w.chapter?.woods?.save(w)
+    if(!w.chapter?.rest)w.chapter?.woods?.save(w)
     if(w.player.action==='charge'||w.player.action==='block')w.player.set('idle')
     w.player.queued=false
     input.stop();sound.pause();ui.show('pause',w)
     clock.bank=0
   }
   function restart(){
+    input.resting=!!w.chapter?.rest
     sound.reset();input.clear();fx.reset();arena.reset();camera.reset(w);clock.bank=0
     stepDistance=0;bossDistance=0;sprinting=false
   }
@@ -175,11 +178,23 @@ function run(renderer:THREE.WebGLRenderer){
     ui.show(replayHome,w)
   }
   function tick(dt:number){
+    const wasRest=w.chapter?.rest
     const c=input.read(camera,w.locked,dt)
     const old=w.mode
     const prior=w.chapter?.film??w.chapter?.woods?.film
     w.step(c,dt)
     camera.orbitInput=0
+    const rest=w.chapter?.rest
+    if(wasRest||rest){
+      if(wasRest!==rest){
+        input.resting=!!rest
+        input.clear();sprinting=false;stepDistance=0;sound.reset()
+      }
+      camera.update(w,dt,true)
+      for(const cue of w.events)sound.play(cue.name)
+      w.events.length=0
+      return
+    }
     const next=w.chapter?.film??w.chapter?.woods?.film
     if(w.chapter?.woods?.shop){
       input.stop();sound.pause();ui.show('shop',w);return
@@ -224,7 +239,8 @@ function run(renderer:THREE.WebGLRenderer){
     const woods=w.chapter?.woods
     grove.switchScene(!!woods)
     const shot=film?direct(film,camera.view,settings.reduced):undefined
-    const time=title?titleTime:film?.time??woods?.film?.time??w.time
+    const rest=w.chapter?.rest
+    const time=title?titleTime:film?.time??woods?.film?.time??w.time+(rest?.time??0)
     const costume=w.chapter?.equipped===false?{club:w.chapter.club,crouch:w.chapter.crouching,scene:film?.kind,time}:undefined
     arena.update(dt,!title && w.mode==='practice',w.mode==='won'||w.mode==='results',
       w.chapter&&!w.chapter.bossStarted?p.z:undefined)
@@ -234,7 +250,7 @@ function run(renderer:THREE.WebGLRenderer){
     player.root.position.set(p.x,(p.action==='jump'?jumpLift(p.progress):p.y)+player.elevation,p.z)
     player.root.rotation.y=p.yaw+(title?-.21:0)
     if(shot){player.root.position.set(shot.x,0,shot.z);player.root.rotation.y=Math.PI}
-    player.pose({time,dt,action:p.action,t:p.progress,sprinting,costume,
+    player.pose({time,dt,action:p.action,t:p.progress,sprinting,costume,restTime:rest?.time,
       ...(shot?{moveX:0,moveZ:shot.speed}:woods?.film?.kind==='road'?{moveX:0,moveZ:time<12?.95:0}:p.localVelocity()),rollYaw:p.rollDir-p.yaw,
       phase:1,gold:p.buff>0||p.ready||p.action==='wrath'||(p.action==='wrathRecovery'&&p.progress<.5),hit:p.hit})
     enemy.root.visible=!woods&&!title&&w.mode!=='practice'&&(!w.chapter||w.chapter.bossStarted||p.z<27)
@@ -246,10 +262,11 @@ function run(renderer:THREE.WebGLRenderer){
     chapter.draw(w,dt,camera.view,camera.yaw,settings.warnings)
     echo.draw(w,dt,camera.view,input)
     grove.draw(w,dt,camera.view,player,quality,settings.warnings)
+    hearth.draw(w)
     renderer.render(scene,camera.view)
     if(ui.screen==='play'){
       touch.draw(w)
-      ui.cinema(film??woods?.film)
+      ui.cinema(film??woods?.film,!!rest)
       if(film||woods?.film)return
       ui.hud(w,input.fallback,dt)
       const target=w.target
