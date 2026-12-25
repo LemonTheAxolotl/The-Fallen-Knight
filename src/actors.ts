@@ -289,7 +289,8 @@ export class Actor {
       &&velocity>.05&&velocity<=T.knight.walk+.001
     const pace=clamp(velocity/T.knight.walk)
     if(walk){
-      strideLength=1.22+.8*pace
+      // Shorten lateral steps by increasing cadence, keeping support feet fixed.
+      strideLength=(1.22+.8*pace)*(1-.24*(p.moveX/velocity)**2)
       if(!this.wasWalking&&this.lastAction==='idle'&&landing-dt>=settleTime&&!this.limbs.some(l=>l.planted))
         this.stride=p.moveZ<0?.75:.25
     }
@@ -309,7 +310,7 @@ export class Actor {
       s.left=grip(.294,.216,.429,1.077,.114,.17)
     }
     const low=!!p.costume?.crouch&&action==='idle'
-    if(this.lastAction!==action||(!p.sprinting&&walk!==this.wasWalking)||low!==this.ducked) {
+    if(this.lastAction!==action||walk!==this.wasWalking||low!==this.ducked) {
       this.from=this.stance
       this.transition=0
       this.lastAction=action
@@ -329,7 +330,8 @@ export class Actor {
     this.previousTime=time
     this.transition+=dt
     if(this.transition>=.2)this.settlingFeet=false
-    const duration=(jumping||landing<.04) ? .028 : roll?.042:action==='light'||action==='rising'||action==='parry'?.061:dead?.186:.112
+    const duration=(jumping||landing<.04) ? .028 : roll?.042:action==='light'||action==='rising'||action==='parry'?.061:dead?.186:
+      action==='idle'&&(walk||this.settlingFeet)?.17:.112
     if(this.from&&this.transition<duration&&(!jumping||t<.108))s=blendStance(this.from,s,smooth(this.transition/duration))
     else this.from=undefined
     if(p.gesture){
@@ -507,7 +509,7 @@ export class Actor {
       if(walk){
         const across=Math.abs(p.moveX/velocity)
         foot.position.z+=dir*.137*across
-        foot.position.y=.083-height+.096*walkLift
+        foot.position.y=.083-height+.074*walkLift
       }else if(this.settlingFeet){
         const settle=limb.support?ease(.1,.2,this.transition):ease(0,.1,this.transition)
         foot.position.lerp(limb.stop.clone().sub(this.body.position),1-settle)

@@ -143,7 +143,7 @@ test('boots, helmet and equipment clear the paving through eight rolls and the r
   }
 })
 
-test('the knight walks with low equipment, close elbows and a grounded stride',()=>{
+test('the knight walks with a forward sword, low shield and grounded stride',()=>{
   const actor=new Actor(false),v=new Vector3()
   let low=Infinity,high=-Infinity
   for(let frame=1;frame<=72;frame++){
@@ -154,7 +154,9 @@ test('the knight walks with low equipment, close elbows and a grounded stride',(
     const y=actor['body'].position.y
     low=Math.min(low,y);high=Math.max(high,y)
     assert.ok(actor['gear'].position.y<0&&actor['gear'].position.x>.27)
-    assert.ok(actor.tip.getWorldPosition(v).y>.12&&v.y<.45)
+    const blade=actor.tip.getWorldPosition(v).sub(actor.hilt.getWorldPosition(new Vector3())).normalize()
+    const elevation=Math.asin(blade.y)*180/Math.PI
+    assert.ok(elevation>=15&&elevation<=25&&blade.z>.9&&Math.abs(blade.x)<.08)
     assert.ok(actor['limbs'].some(l=>l.planted))
     for(const l of actor['limbs']){
       assert.ok(Math.abs(l.arm.joint.x)<.34)
@@ -172,7 +174,7 @@ test('the knight walks with low equipment, close elbows and a grounded stride',(
 
 test('supporting boots hold a fixed spot when walking, strafing and sprinting',()=>{
   const guard=new Actor(false)
-  for(const [moveX,moveZ] of [[0,T.knight.walk],[T.knight.walk,0],[0,T.knight.sprint]]){
+  for(const [moveX,moveZ] of [[0,T.knight.walk],[0,-T.knight.walk],[T.knight.walk,0],[-T.knight.walk,0],[0,T.knight.sprint]]){
     const last=new Map<number,Vector3>()
     let samples=0
     for(let frame=0;frame<90;frame++){

@@ -58,19 +58,20 @@ export function blendStance(a:Stance,b:Stance,x:number):Stance {
 // the step, followed a little later by the heavier shield.
 export function knightWalk(phase:number,forward:number,pace:number):Stance {
   const s=rest(),a=phase*2*Math.PI
-  const swing=-Math.cos(a-.19)*forward*pace
-  const shield=Math.cos(a-.34)*forward*pace
+  const drive=forward+.22*(1-forward*forward)
+  const swing=-Math.cos(a-.19)*drive*pace
+  const shield=Math.cos(a-.34)*drive*pace
   const weight=Math.sin(a-.13)*pace
-  s.crouch=.035+.013*Math.cos(2*a+.12)*pace
-  s.bend=.115+.009*Math.cos(2*a-.31)*pace
-  s.yaw=.036-.103*Math.cos(a)*forward*pace
+  s.crouch=.032+.007*Math.cos(2*a+.12)*pace
+  s.bend=.092+.006*Math.cos(2*a-.31)*pace
+  s.yaw=.036-.084*Math.cos(a)*drive*pace
   s.neck=-.036
   s.lean=.021*weight
   s.sway=-.028*weight
-  s.right=grip(-.308,-.083+.014*swing*swing,.125+.107*swing,
-    -.458+.047*swing,1.996-.033*swing,1.18)
-  s.left=grip(.31,-.068+.012*shield*shield,.066+.075*shield,
-    1.48+.041*shield,-.06,.052-.083*shield)
+  s.right=grip(-.306,-.051+.009*weight,.157+.055*swing,
+    -.036+.018*swing,1.222-.025*swing+.011*weight,1.29)
+  s.left=grip(.31,-.066+.009*shield*shield,.054+.068*shield,
+    1.45+.033*shield,-.09,.048-.06*shield)
   return s
 }
 
