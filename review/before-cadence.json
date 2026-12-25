@@ -1,0 +1,10 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "frames": 240,
+  "elapsed": 3999.5000000000005,
+  "fps": 60.007500937617195,
+  "median": 16.699999999999818,
+  "p90": 16.90000000000009,
+  "drawCalls": 50,
+  "triangles": 113408
+}

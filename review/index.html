@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Fallen Knight · Visual review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:2568px;background:#10161c;color:#e9e5d9;font:16px/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding:32px 3% 18px}
+h1,h2{font:normal clamp(24px,3.3vw,42px) Georgia,serif;margin:0;letter-spacing:.02em}
+h2{font-size:25px;margin:2rem 3% 0}
+p{margin:6px 0;color:#b2bcc4}
+label,button{cursor:pointer}
+input{accent-color:#c49659}
+a{color:inherit}
+.pair,.details{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#10161c}
+figure{margin:0;min-width:0}
+figcaption{font-size:clamp(11px,1vw,17px);color:#d3b383;letter-spacing:.13em;text-transform:uppercase;padding:12px 2.5%;font-weight:600}
+figure a{display:block}
+a:hover img,a:focus-visible img{outline:solid 2px #d3b383;outline-offset:-2px}
+img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
+body.mono img{filter:grayscale(1)}
+article{max-width:1280px;margin:18px auto}
+.controls{display:flex;align-items:center;gap:1em;padding:14px 3%;background:#18232d}
+.controls input{flex:1;min-width:50px}
+.controls output{font-variant-numeric:tabular-nums;min-width:110px}
+button{border:1px solid #91754d;color:#ffe2b1;background:#12191f;padding:6px 14px;font-size:19px}
+footer{padding:20px 3% 38px;font-size:15px;color:#b2bcc4}
+@media(max-width:650px){.pair,.details{grid-template-columns:1fr}figcaption{font-size:13px}}
+</style>
+<header><div><h1>The Fallen Knight</h1><p>The Prison Bell · Matched views at 1280 × 720. Open any frame at full size.</p></div>
+<label><input id="mono" type="checkbox"> Check in grayscale</label></header>
+<main>
+<section id="front" class="pair"></section>
+<section id="rear" class="pair"></section>
+<section id="side" class="pair"></section>
+<h2>In the courtyard</h2>
+<section id="hud" class="pair"></section>
+<section id="details" class="details"></section>
+<h2>The opening chop</h2>
+<article>
+<div class="controls">
+<button id="previous" aria-label="Previous frame">‹</button>
+<input type="range" min="0" max="18" value="6" id="scrub" aria-label="Dodge and rising cut">
+<button id="next" aria-label="Next frame">›</button>
+<output id="pose" for="scrub"></output></div>
+<a id="open"><img id="frame" alt="Opening chop"></a>
+</article>
+</main>
+<footer>Both comparison scenes place the guard at (0, 0, 7) with the eye at (0, 1.836, 10.52), aimed at (0, 1.17, 6.64). The vertical field of view is 52°. The practice screenshots show each build’s own camera. The duel sequence uses the game’s lock-on camera and a queued strike.<p><a href="../Play%20The%20Fallen%20Knight.html">Play The Fallen Knight</a></p></footer>
+<script>
+const byId=id=>document.getElementById(id)
+function add(id,caption,src){
+ const f=document.createElement('figure')
+ f.innerHTML='<figcaption>'+caption+'</figcaption><a href="'+src+'"><img src="'+src+'" alt="'+caption+'"></a>'
+ byId(id).append(f)
+}
+for(const id of ['front','rear','side']){
+ for(const which of ['before','after'])add(id,id+' &nbsp; / &nbsp; '+which,which+'-'+id+'.png')
+}
+add('hud','Practice &nbsp; / &nbsp; Before','before-play.png')
+add('hud','Practice &nbsp; / &nbsp; After','play.jpg')
+for(const [caption,src] of [['Bascinet and gorget','after-detail.png'],['Cloak and embroidery','after-cloth.png'],['Training dummy','after-dummy.png'],['Challenge bell','after-bell.png'],['The gate','after-gate.png'],['Shoulder roll','after-roll0.46.png'],['The Executioner','boss.jpg'],['Perfect dodge','mid-roll.jpg']])add('details',caption,src)
+byId('mono').onchange=e=>document.body.classList.toggle('mono',e.target.checked)
+const slider=byId('scrub')
+function change(delta=0){
+ slider.value=Number(slider.value)+delta
+ const i=Number(slider.value)
+ const name=i===0?'boss.jpg':'sequence/'+(i<=12?'tumble'+i:'cut'+(i-12))+'.jpg'
+ const label=i===0?'Wind-up':i<=12?'Roll '+i+' of 12':'Cut '+(i-12)+' of 6'
+ byId('frame').alt=byId('pose').value=label
+ byId('open').href=byId('frame').src=name
+}
+slider.oninput=()=>change()
+byId('previous').onclick=()=>change(-1)
+byId('next').onclick=()=>change(1)
+change()
+</script>
+</html>
